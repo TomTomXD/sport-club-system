@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "@/api/api";
 import { mapErrorToMessage, mapFieldErrors } from "@/api/errorMapper";
-import { createEvent, editEvent, getEventOptions, type ClubEvent, type EventOptions, type EventSchedule, type EventType } from "@/api/events";
+import { createEvent, editEvent, getEventOptions, type ClubEvent, type EventOptions, type EventSchedule, type EventType, type Match } from "@/api/events";
 import { ResourceView, useResource } from "@/components/club/Resource";
 import { SelectField } from "@/components/club/Fields";
 import { FormField } from "@/components/FormField";
@@ -24,22 +24,22 @@ export function eventError(error: unknown) {
 
 const fields = ["schedule.title", "schedule.description", "schedule.startsAt", "schedule.endsAt", "schedule.location", "schedule.availabilityDeadline", "match.matchFormatId"];
 
-export function EventForm({ options, event, onSaved, initialTeamId }: {
-  options?: EventOptions; event?: ClubEvent; onSaved?: () => void; initialTeamId?: string;
+export function EventForm({ options, event, draftMatch, onSaved, initialTeamId }: {
+  options?: EventOptions; event?: ClubEvent; draftMatch?: Match; onSaved?: () => void; initialTeamId?: string;
 }) {
   const router = useRouter();
   const { user } = useAuth();
   const admin = user?.role === "ADMIN";
   const initialTeam = options?.teams.find((team) => team.clubTeam && team.id === initialTeamId);
   const [season, setSeason] = useState(() =>
-    initialTeam?.seasonId ?? options?.seasons.find(({ id }) => options.teams.some((team) => team.clubTeam && team.seasonId === id))?.id
+    event?.seasonId ?? initialTeam?.seasonId ?? options?.seasons.find(({ id }) => options.teams.some((team) => team.clubTeam && team.seasonId === id))?.id
       ?? options?.seasons[0]?.id ?? "");
-  const [type, setType] = useState<EventType>("TRAINING");
+  const [type, setType] = useState<EventType>(event?.type ?? "TRAINING");
   const [teams, setTeams] = useState(initialTeam ? [initialTeam.id] : []);
-  const [home, setHome] = useState("");
-  const [away, setAway] = useState("");
-  const [competition, setCompetition] = useState("");
-  const [format, setFormat] = useState("");
+  const [home, setHome] = useState(draftMatch?.homeTeamSeasonId ?? "");
+  const [away, setAway] = useState(draftMatch?.awayTeamSeasonId ?? "");
+  const [competition, setCompetition] = useState(draftMatch?.competitionSeasonId ?? "");
+  const [format, setFormat] = useState(draftMatch?.matchFormatId ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [invalid, setInvalid] = useState<Record<string, string>>({});
@@ -65,7 +65,7 @@ export function EventForm({ options, event, onSaved, initialTeamId }: {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (busy || (!event && !canPlan)) return;
+    if (busy || ((!event || draftMatch) && !canPlan)) return;
     setInvalid({});
     const data = new FormData(e.currentTarget);
     const value = (key: string) => String(data.get(key) ?? "");
@@ -97,11 +97,16 @@ export function EventForm({ options, event, onSaved, initialTeamId }: {
     }
     const isMatch = type === "MATCH";
     if (!event && !isMatch && teams.length === 0) { setError("Vyberte alespoň jeden tým."); return; }
-    if (!event && isMatch && !(homeTeam && awayTeam && selectedFormat)) { setError("Vyberte strany a formát zápasu."); return; }
+    if ((!event || draftMatch) && isMatch && !(homeTeam && awayTeam && selectedFormat)) { setError("Vyberte strany a formát zápasu."); return; }
     setError(""); setInvalid({}); setBusy(true);
     try {
       if (event) {
-        await editEvent(event.id, event.version, schedule);
+        const changedMatch = draftMatch && (home !== draftMatch.homeTeamSeasonId || away !== draftMatch.awayTeamSeasonId
+          || (competition || null) !== draftMatch.competitionSeasonId || selectedFormat !== draftMatch.matchFormatId);
+        await editEvent(event.id, event.version, schedule, changedMatch ? {
+          homeTeamSeasonId: home, awayTeamSeasonId: away, competitionSeasonId: competition || null,
+          ...(competition ? {} : { matchFormatId: selectedFormat }),
+        } : undefined);
         onSaved?.();
       } else {
         const result = await createEvent({ seasonId: season, type, schedule,
@@ -117,16 +122,16 @@ export function EventForm({ options, event, onSaved, initialTeamId }: {
   return <form className="club-form" onSubmit={submit} aria-busy={busy}>
     {error && <p className="message message-error form-error" role="alert" ref={errorSummary} tabIndex={-1}>{error}</p>}
     <fieldset disabled={busy} className="event-fieldset">
-      {!event && <section className="event-form-section">
+      {(!event || draftMatch) && <section className="event-form-section">
         <h2>Zařazení akce</h2>
-        <div className="form-grid">
+        {!event && <div className="form-grid">
           <label className="field">Sezóna<select required value={season} onChange={(e) => { setSeason(e.target.value); setTeams([]); setHome(""); setAway(""); setCompetition(""); setFormat(""); }}>
             {options?.seasons.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></label>
           <label className="field">Typ akce<select value={type} onChange={(e) => setType(e.target.value as EventType)}>
             {Object.entries(typeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></label>
-        </div>
+        </div>}
         {type !== "MATCH" ? <fieldset className="event-team-picker"><legend>Klubové týmy</legend>
           {clubTeams.length === 0 && <div className="event-prerequisite">
             <p>V této sezóně není dostupný klubový tým.</p>
@@ -173,9 +178,15 @@ export function EventForm({ options, event, onSaved, initialTeamId }: {
         </div>
         <FormField name="availabilityDeadline" label="Uzávěrka dostupnosti" type="datetime-local" defaultValue={inputTime("availabilityDeadline")} error={invalid["schedule.availabilityDeadline"]} />
       </section>
-      <button className="button" type="submit" disabled={!event && !canPlan}>{busy ? "Ukládám…" : event ? "Uložit změny" : "Vytvořit koncept"}</button>
+      <button className="button" type="submit" disabled={(!event || !!draftMatch) && !canPlan}>{busy ? "Ukládám…" : event ? "Uložit změny" : "Vytvořit koncept"}</button>
     </fieldset>
   </form>;
+}
+
+export function DraftMatchForm({ event, match, onSaved }: { event: ClubEvent; match: Match; onSaved: () => void }) {
+  const { user } = useAuth();
+  const options = useResource(getEventOptions, user?.id);
+  return <ResourceView {...options}>{(data) => <EventForm event={event} draftMatch={match} options={data} onSaved={onSaved} />}</ResourceView>;
 }
 
 export function NewEvent({ initialTeamId }: { initialTeamId?: string }) {

@@ -341,7 +341,17 @@ public class EventService {
             throw conflict("Upravit lze koncept nebo zveřejněnou akci před začátkem.");
         }
         Schedule value = schedule(season(e.seasonId()), request.schedule());
-        if (e.schedule().equals(value)) {
+        if (request.match() != null && (e.type() != Type.MATCH || e.status() != Status.DRAFT)) {
+            throw conflict("Strany, soutěž nebo formát lze měnit pouze u konceptu zápasu.");
+        }
+        Create replacement = request.match() == null ? null : resolveMatch(a,
+                new Create(e.seasonId(), e.type(), value, null, request.match()));
+        boolean matchChanged = replacement != null && data.match(id).filter(current ->
+                Objects.equals(current.competitionSeasonId(), replacement.match().competitionSeasonId())
+                        && current.matchFormatId().equals(replacement.match().matchFormatId())
+                        && current.homeTeamSeasonId().equals(replacement.match().homeTeamSeasonId())
+                        && current.awayTeamSeasonId().equals(replacement.match().awayTeamSeasonId())).isEmpty();
+        if (e.schedule().equals(value) && !matchChanged) {
             return details(a, id);
         }
         if (e.status() == Status.PUBLISHED
@@ -350,6 +360,9 @@ public class EventService {
             throw conflict(
                     "Nový termín musí být v budoucnu a všichni aktivní účastníci musí mít platné"
                         + " členství.");
+        }
+        if (matchChanged) {
+            data.editDraftMatch(id, replacement.teamSeasonIds(), replacement.match());
         }
         data.edit(id, value);
         audit(a, "EVENT_UPDATED", id);

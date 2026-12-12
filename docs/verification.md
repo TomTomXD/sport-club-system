@@ -1,5 +1,10 @@
 # Ověření projektu
 
+## 12. 12. 2026 — Úprava konceptu zápasu
+
+- Cílené Maven `verify` s `EventsTests` na Java 21 a izolovaném PostgreSQL 16 prošlo s 23 testy. Nové HTTP scénáře kontrolují derivaci formátu, obě sady oprávnění, odmítnutí jiného sportu, souběh se zveřejněním a běžnou změnu termínu po zveřejnění.
+- Prošly lint, typecheck a původních 115 testů Vitest. Po přidání regresního testu formuláře znovu prošel typecheck a cílené dva testy `EventDetail.test.tsx`.
+
 ## 12. 12. 2026 — Integrace týmových změn #58–#69
 
 - Izolované Maven `verify` na Java 17 a PostgreSQL 16 prošlo se **203 testy** a sestavením JAR. Čisté databáze použily migrace až do V17. Současně prošel cílený upgrade pravidel z V14 na V15.

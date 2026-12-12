@@ -1459,6 +1459,75 @@ class EventsTests {
                 .isEqualTo(1);
     }
 
+    @Test
+    void draftMatchCanChangeSidesAndDeriveCompetitionFormatWithFreshAuthorization() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID oldAway = team(football, "Původní soupeř", false);
+        UUID newAway = team(football, "Nový klubový soupeř", true);
+        UUID wrongSport = team(basketball, "Jiný sport", false);
+        UUID format = format(football);
+        Browser coach = coach(home);
+        String event = create(coach, "MATCH", List.of(home), Map.of(
+                "homeTeamSeasonId", home, "awayTeamSeasonId", oldAway, "matchFormatId", format));
+        UUID competition = id("INSERT INTO competitions(id,sport_id,name) VALUES (?,?,'Liga')", football);
+        UUID round = id("""
+                INSERT INTO competition_seasons(id,competition_id,season_id,match_format_id)
+                VALUES (?,?,?,?)
+                """, competition, season, format);
+        jdbc.update("INSERT INTO competition_entries(competition_season_id,team_season_id) VALUES (?,?),(?,?)",
+                round, home, round, newAway);
+        var replacement = Map.of("homeTeamSeasonId", home, "awayTeamSeasonId", newAway,
+                "competitionSeasonId", round);
+        var edit = Map.of("version", "0", "schedule", schedule("Testovací akce"), "match", replacement);
+        coach.patch(event, edit, 403);
+        assertField(admin.patch(event, Map.of("version", "0", "schedule", schedule("Testovací akce"),
+                "match", Map.of("homeTeamSeasonId", home, "awayTeamSeasonId", wrongSport,
+                        "matchFormatId", format)), 400), "match.awayTeamSeasonId");
+        assertThat(admin.get(event, 200).path("match").path("awayTeamSeasonId").asText())
+                .isEqualTo(oldAway.toString());
+
+        var changed = admin.patch(event, edit, 200);
+        assertThat(changed.path("event").path("version").asText()).isEqualTo("1");
+        assertThat(changed.path("match").path("matchFormatId").asText()).isEqualTo(format.toString());
+        assertThat(changed.path("match").path("competitionSeasonId").asText()).isEqualTo(round.toString());
+        assertThat(changed.path("teams").valueStream().map(team -> team.path("id").asText()))
+                .containsExactlyInAnyOrder(home.toString(), newAway.toString());
+        admin.patch(event, edit, 409);
+        admin.post(event + "/publish", version("1"), 200);
+        admin.patch(event, Map.of("version", "2", "schedule", schedule("Testovací akce"),
+                "match", replacement), 409);
+        admin.patch(event, Map.of("version", "2", "schedule", schedule("Nový název")), 200);
+    }
+
+    @Test
+    void draftMatchEditAndPublicationCannotBothUseTheSameVersion() throws Exception {
+        UUID home = team(football, "Domácí", true);
+        UUID oldAway = team(football, "Původní soupeř", false);
+        UUID newAway = team(football, "Nový soupeř", false);
+        UUID format = format(football);
+        Browser coach = coach(home);
+        String event = create(admin, "MATCH", List.of(home), Map.of(
+                "homeTeamSeasonId", home, "awayTeamSeasonId", oldAway, "matchFormatId", format));
+        var edit = Map.of("version", "0", "schedule", schedule("Testovací akce"),
+                "match", Map.of("homeTeamSeasonId", home, "awayTeamSeasonId", newAway,
+                        "matchFormatId", format));
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var changed = pool.submit(() -> admin.send("PATCH", event, edit, 200, 409));
+            var published = pool.submit(() -> coach.send("POST", event + "/publish", version("0"), 200, 409));
+            assertThat(List.of(changed.get(15, TimeUnit.SECONDS), published.get(15, TimeUnit.SECONDS)))
+                    .filteredOn(response -> response.path("code").asText().equals("OPTIMISTIC_LOCK_CONFLICT"))
+                    .hasSize(1);
+        } finally {
+            pool.shutdownNow();
+        }
+        var actual = admin.get(event, 200);
+        assertThat(actual.path("event").path("version").asText()).isEqualTo("1");
+        boolean published = actual.path("event").path("status").asText().equals("PUBLISHED");
+        assertThat(actual.path("match").path("awayTeamSeasonId").asText())
+                .isEqualTo((published ? oldAway : newAway).toString());
+    }
+
     private static void assertField(JsonNode error, String field) {
         assertThat(error.path("code").asText()).isEqualTo("VALIDATION_ERROR");
         assertThat(error.path("fieldErrors").valueStream().map(item -> item.path("field").asText()))

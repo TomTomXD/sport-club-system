@@ -75,7 +75,7 @@ public final class EventDtos {
             @Size(max = 100) List<@NotNull UUID> teamSeasonIds,
             @Valid MatchInput match) {}
 
-    public record Edit(@NotBlank String version, @NotNull @Valid Schedule schedule) {}
+    public record Edit(@NotBlank String version, @NotNull @Valid Schedule schedule, @Valid MatchInput match) {}
 
     public record Version(@NotBlank String version) {}
 

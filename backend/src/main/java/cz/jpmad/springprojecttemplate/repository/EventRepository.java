@@ -423,11 +423,7 @@ public class EventRepository {
                         .addValue("season", season)
                         .addValue("type", type.name())
                         .addValue("actor", actor));
-        for (UUID team : teams) {
-            jdbc.update(
-                    "INSERT INTO event_teams(event_id,team_season_id) VALUES (:event,:team)",
-                    eventArgs(id).addValue("team", team));
-        }
+        insertEventTeams(id, teams);
         if (match != null) {
             jdbc.update(
                     """
@@ -436,6 +432,22 @@ public class EventRepository {
                     """,
                     matchArgs(match).addValue("event", id));
         }
+    }
+
+    private void insertEventTeams(UUID event, List<UUID> teams) {
+        for (UUID team : teams) {
+            jdbc.update("INSERT INTO event_teams(event_id,team_season_id) VALUES (:event,:team)",
+                    eventArgs(event).addValue("team", team));
+        }
+    }
+
+    public void editDraftMatch(UUID event, List<UUID> teams, MatchInput match) {
+        jdbc.update("DELETE FROM event_teams WHERE event_id=:event", eventArgs(event));
+        insertEventTeams(event, teams);
+        jdbc.update("""
+                UPDATE matches SET competition_season_id=:competition, match_format_id=:format,
+                    home_team_season_id=:home, away_team_season_id=:away WHERE event_id=:event
+                """, matchArgs(match).addValue("event", event));
     }
 
     public void discardDraft(UUID event) {
