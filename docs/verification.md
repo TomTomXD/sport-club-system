@@ -1,10 +1,5 @@
 # Ověření projektu
 
-## 12. 12. 2026 — Tabulkový zápis statistik hráčů
-
-- Prošly `npm run lint`, `npm run typecheck`, všech 115 testů Vitest a `npm run build`. Komponentový scénář přes REST klienta rozlišuje přesné celé číslo, nulu a vymazanou buňku a ověřuje zachování hodnot skrytého sloupce.
-- Browserový scénář zápisu a opravy výsledku používá nové tabulkové pole. V tomto běhu nebyl spuštěn.
-
 ## 12. 12. 2026 — Integrace týmových změn #58–#69
 
 - Izolované Maven `verify` na Java 17 a PostgreSQL 16 prošlo se **203 testy** a sestavením JAR. Čisté databáze použily migrace až do V17. Současně prošel cílený upgrade pravidel z V14 na V15.
@@ -84,6 +79,11 @@ Pro zopakování browserového testu použijte čistou izolovanou PostgreSQL, od
 - Na Node 24.14.0 prošly ESLint, TypeScript a produkční Next.js build. Playwright `fees.spec.ts` prošel v Chrome na desktopu i v mobilním rozměru proti Spring API a vývojovému Next.js. Každý průchod použil vlastní čistou PostgreSQL 16. Scénář ověřil vystavení a změnu předpisu, výpadek s vědomým opakováním totožného požadavku, úhrady, storno, rodičovské zobrazení a odmítnutí přístupu CHILD. První browserový pokus očekával jiný stavový kód odhlášení. Po opravě testu prošly oba průchody.
 - První pokus o `npm test` se ve Windows zastavil při startu Vitest kvůli chybějícímu nativnímu modulu Rolldown. Po spuštění `npm ci --include=optional` přímo pod projektovým Node 24.14.0 se modul nainstaloval a `npm test` prošlo se **113 testy v 15 souborech**, včetně testu opakování zápisu platby po výpadku. `package.json` a `package-lock.json` zůstaly beze změny. Tím je validace P7 uzavřena.
 - Prošly kontrola veřejného obsahu, validace hlavní konfigurace Compose a kontrola diffu. Databázové kontroly proběhly výhradně v dočasných testovacích kontejnerech.
+
+## 12. 12. 2026 — Tabulkový zápis statistik hráčů
+
+- Prošly `npm run lint`, `npm run typecheck`, všech 115 testů Vitest a `npm run build`. Komponentový scénář přes REST klienta rozlišuje přesné celé číslo, nulu a vymazanou buňku a ověřuje zachování hodnot skrytého sloupce.
+- Browserový scénář zápisu a opravy výsledku používá nové tabulkové pole. V tomto běhu nebyl spuštěn.
 
 ## 29. 11. 2026 — P6 individuální a týmové statistiky
 
