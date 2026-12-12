@@ -139,6 +139,7 @@ Pro browserovou reprodukci použijte čistou izolovanou PostgreSQL, privátní b
 
 - Cílené Maven `verify` s `EventsTests` na Java 21 a izolovaném PostgreSQL 16 prošlo s 23 testy. Nové HTTP scénáře kontrolují derivaci formátu, obě sady oprávnění, odmítnutí jiného sportu, souběh se zveřejněním a běžnou změnu termínu po zveřejnění.
 - Prošly lint, typecheck a původních 115 testů Vitest. Po přidání regresního testu formuláře znovu prošel typecheck a cílené dva testy `EventDetail.test.tsx`.
+- Oba nové scénáře změny konceptu prošly také na izolovaném PostgreSQL 16 s migrací V18 z PR #74 přidanou jako samostatná lokace Flyway.
 
 ## 19. 11. 2026 — P5 kalendář, účast a sportovní schránka
 
