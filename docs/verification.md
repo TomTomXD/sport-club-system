@@ -72,6 +72,10 @@
 
 Pro zopakování browserového testu použijte čistou izolovanou PostgreSQL, odpovídající `E2E_BASE_URL` a `E2E_API_URL` a shodný soukromý instalační token pro backend a `E2E_SETUP_TOKEN`. Z `frontend/` spusťte `npm run test:e2e -- conversations.spec.ts --project=desktop --workers=1` s `E2E_SETUP_PROJECT=desktop`. Pro mobil použijte druhou čistou databázi a v obou volbách `mobile`.
 
+## 12. 12. 2026 — Společný výpočet zůstatku příspěvků
+
+- Všech 9 HTTP testů `FeeTests` prošlo na Java 17 a izolovaném PostgreSQL 16. Nový průchod ověřil ručně zapsané částečné úhrady, doplacení i storno. Porovnal zůstatky v detailu, stránce a součtech po měnách s doručenými upomínkami a ověřil deduplikaci opakovaného běhu.
+
 ## 1. 12. 2026 — P7 členské příspěvky
 
 - Na Java 17 prošlo úplné `mvnw.cmd -B -ntp verify` se **102 testy** a sestavením JAR. Čistý start aplikoval V1–V12. Upgrade V11 → V12 zachoval existující sportovní oznámení, jeho doručení a kontrolní součty předchozích migrací.

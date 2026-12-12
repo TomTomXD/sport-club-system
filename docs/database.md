@@ -268,6 +268,8 @@ Chybná platba se stornuje s autorem, časem a důvodem; případně se zapíše
 
 Úloha vyhodnotí splatnost po startu a každou hodinu v časové zóně Europe/Prague. Od sedmého kalendářního dne před splatností do dne splatnosti včetně doručuje `FEE_DUE_SOON`, následně `FEE_OVERDUE`. Po odstávce zpracuje aktuální stav nedoplatku. Při zmeškaném předstihu a už překročené splatnosti doručí upozornění na prodlení. Změna splatnosti založí nový deduplikační klíč. Pokud chybí aktivní účet člena i zástupce, správci dostanou také `FEE_UNDELIVERABLE` klíčované podle stejné splatnosti a fáze.
 
+Přehled příspěvků, součty po měnách a upomínky používají stejný čtecí výpočet platných úhrad a zůstatku. Úhradu i její případné storno eviduje správce. Databázové kontroly finančních zápisů hlídají platnost změny v její transakci.
+
 Platební brána, bankovní integrace, vratky, slevy, odměny a kredit nejsou součástí návrhu.
 
 ## Komunikace a notifikace

@@ -31,19 +31,26 @@ public class FeeRepository {
                 WHERE pp.person_id=f.person_id AND g.guardian_person_id=u.person_id AND g.revoked_at IS NULL
             ))
             """;
+    private static final String PAYMENT_SUMMARY =
+            """
+            CROSS JOIN LATERAL (
+                SELECT totals.paid, totals.has_history,
+                       CASE WHEN f.cancelled THEN 0.00 ELSE f.amount-totals.paid END AS balance
+                FROM (
+                    SELECT coalesce(sum(amount) FILTER (WHERE cancelled_at IS NULL), 0.00) AS paid,
+                           count(*) > 0 AS has_history
+                    FROM fee_payments WHERE fee_assessment_id=f.id
+                ) totals
+            ) pay
+            """;
     private static final String ASSESSMENTS =
             """
             FROM fee_assessments f JOIN persons p ON p.id=f.person_id JOIN seasons s ON s.id=f.season_id
-            CROSS JOIN LATERAL (
-                SELECT coalesce(sum(amount) FILTER (WHERE cancelled_at IS NULL), 0.00) AS paid,
-                       count(*) > 0 AS has_history
-                FROM fee_payments WHERE fee_assessment_id=f.id
-            ) pay
-            """;
+            """ + PAYMENT_SUMMARY;
     private static final String SELECT_ASSESSMENT =
             """
-            SELECT f.*, p.first_name || ' ' || p.last_name AS person_name, s.name AS season_name, pay.*,
-                   CASE WHEN f.cancelled THEN 0.00 ELSE f.amount-pay.paid END AS balance,
+            SELECT f.*, p.first_name || ' ' || p.last_name AS person_name, s.name AS season_name,
+                   pay.paid, pay.has_history, pay.balance,
                    CASE WHEN f.cancelled THEN 'CANCELLED' WHEN pay.paid=f.amount THEN 'PAID'
                         WHEN pay.paid>0 THEN 'PARTIALLY_PAID' ELSE 'UNPAID' END AS status
             """;
@@ -105,7 +112,7 @@ public class FeeRepository {
         var totals =
                 jdbc.query(
                         """
-                        SELECT f.currency, sum(f.amount) AS amount, sum(pay.paid) AS paid, sum(f.amount-pay.paid) AS balance
+                        SELECT f.currency, sum(f.amount) AS amount, sum(pay.paid) AS paid, sum(pay.balance) AS balance
                         """
                                 + ASSESSMENTS
                                 + " WHERE NOT f.cancelled"
@@ -277,15 +284,14 @@ public class FeeRepository {
                     SELECT f.id, f.person_id, f.due_on,
                            CASE WHEN f.due_on < :today THEN 'FEE_OVERDUE' ELSE 'FEE_DUE_SOON' END AS type
                     FROM fee_assessments f
-                    WHERE NOT f.cancelled AND f.due_on <= :deadline AND f.amount > coalesce((
-                        SELECT sum(p.amount) FROM fee_payments p WHERE p.fee_assessment_id=f.id AND p.cancelled_at IS NULL
-                    ), 0)
+                    %1$s
+                    WHERE NOT f.cancelled AND f.due_on <= :deadline AND pay.balance > 0
                 ), eligible_accounts AS (
                     SELECT u.id, u.person_id, u.role FROM users u
                     WHERE u.enabled AND u.account_type='STANDARD' AND u.person_id IS NOT NULL
                 ), recipients AS (
-                    SELECT f.id AS fee, u.id AS recipient, u.role, %1$s AS is_member
-                    FROM outstanding f JOIN eligible_accounts u ON u.role='ADMIN' OR %1$s
+                    SELECT f.id AS fee, u.id AS recipient, u.role, %2$s AS is_member
+                    FROM outstanding f JOIN eligible_accounts u ON u.role='ADMIN' OR %2$s
                 ), notices AS (
                     SELECT f.id AS fee, f.type, 'fee:' || f.id || ':' || f.due_on || ':' || f.type AS key,
                            CASE WHEN f.type='FEE_OVERDUE' THEN 'Příspěvek po splatnosti'
@@ -316,7 +322,7 @@ public class FeeRepository {
                 WHERE n.type <> 'FEE_UNDELIVERABLE' OR r.role='ADMIN'
                 ON CONFLICT (notification_id, recipient_id) DO NOTHING
                 """
-                        .formatted(MEMBER_OR_GUARDIAN),
+                        .formatted(PAYMENT_SUMMARY, MEMBER_OR_GUARDIAN),
                 new MapSqlParameterSource("today", today)
                         .addValue("deadline", deadline)
                         .addValue("now", now));
