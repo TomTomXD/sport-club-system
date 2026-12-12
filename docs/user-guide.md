@@ -69,6 +69,8 @@ Dokončený STANDARD ADMIN otevře **Administrace** (`/admin`). Běžné trenér
 4. V **Hráči a osoby** (`/admin/players`) zvolte **Nová osoba a hráč společně**, nebo **Již evidovaná osoba** s datem narození a bez hráčského profilu. Jméno, příjmení a datum narození hráče jsou povinné. Osoba a hráč vzniknou atomicky, žádný účet ani rodič se tím nevytvoří. V přehledu osob lze údaje upravit; hráči nelze datum narození vymazat nebo profil přepojit na jinou osobu.
 5. U sezónního týmu otevřete **Spravovat členství**. Vyberte hráče a interval a potvrďte **Přidat hráče do týmu**. V trenérském formuláři lze vybrat vlastní ADMIN účet; další uživatel není nutný. Nabídka obsahuje jen povolené STANDARD účty s dokončenou osobou.
 
+V detailu správy klubového týmu použijte **Připravit tým na další sezónu**. Vyberte navazující otevřenou sezónu, upravte sezónní název a označte pokračující hráče a trenéry. Náhled nabízí soupisku z posledního dne původní sezóny včetně archivované. Po uložení otevřete novou soupisku a podle potřeby upravte intervaly. Členství nové sezóny začínají prvním dnem cílové sezóny. Historie, zápasy, výsledky a platby zůstanou v původní sezóně.
+
 Interval má zahrnutý začátek a vyloučený konec. Prázdný konec znamená konec sezóny. Překryv stejného hráče/trenéra ve stejném sezónním týmu se odmítne; sousední intervaly a souběžné členství v jiném týmu jsou přípustné. **Upravit interval** ukládá oba datumové údaje. Při přestupu ukončete starý interval a založte nový, historické řádky nemažte. Při konfliktu zůstávají rozepsané údaje pro opravu.
 
 ## Administrátor: ověřené účty a přístup — dostupné P3

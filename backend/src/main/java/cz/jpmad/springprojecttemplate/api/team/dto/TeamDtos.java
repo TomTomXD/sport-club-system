@@ -79,6 +79,15 @@ public final class TeamDtos {
             @NotNull UUID seasonId,
             @NotBlank @Size(max = 120) String displayName) {}
 
+    public record RolloverRequest(
+            @NotNull UUID seasonId, @NotNull LocalDate sourceOn,
+            @NotBlank @Size(max = 120) String displayName,
+            @NotNull @Size(max = 500) List<@NotNull UUID> playerIds,
+            @NotNull @Size(max = 500) List<@NotNull UUID> coachUserIds) {}
+
+    public record RolloverOptions(
+            LocalDate sourceOn, List<RosterResponse> players, List<CoachMembershipResponse> coaches) {}
+
     public record TeamSeasonPatch(@NotBlank @Size(max = 120) String displayName) {}
 
     public record TeamSeasonResponse(

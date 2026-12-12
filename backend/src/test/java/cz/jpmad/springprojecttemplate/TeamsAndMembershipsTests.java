@@ -614,6 +614,65 @@ class TeamsAndMembershipsTests {
         }
     }
 
+    @Test
+    void rollsSelectedMembersIntoNextSeasonAtomicallyFromArchivedSource() throws Exception {
+        var f = fixture();
+        var admin = f.admin();
+        var outsider = account();
+        String source = "/team-seasons/" + f.tsA();
+        String player = createPlayer(admin, "Pokračuje");
+        String ended = createPlayer(admin, "Ukončené členství");
+        create(admin, source + "/player-memberships", member("playerId", player, "2026-09-01", null));
+        create(admin, source + "/player-memberships", member("playerId", ended, "2026-09-01", "2027-06-30"));
+        create(admin, source + "/coach-memberships", member("coachUserId", admin.id, "2026-09-01", null));
+        String target = create(admin, "/seasons",
+                Map.of("name", "2027/28", "startsOn", "2027-07-01", "endsOn", "2028-07-01"));
+        ok(admin.post("/seasons/" + f.season() + "/archive", Map.of()), 200);
+        error(outsider.get(source + "/rollover-options"), 403, "FORBIDDEN");
+        var preview = json(admin.get(source + "/rollover-options"));
+        assertThat(preview.path("sourceOn").asText()).isEqualTo("2027-06-30");
+        assertThat(preview.path("players").valueStream().map(row -> row.path("playerId").asText()))
+                .containsExactly(player);
+        assertThat(preview.path("coaches").valueStream().map(row -> row.path("coachUserId").asText()))
+                .containsExactly(admin.id);
+
+        var request = new HashMap<String, Object>(Map.of(
+                "seasonId", target, "sourceOn", "2027-06-30", "displayName", "Fotbal 2027",
+                "playerIds", List.of(ended), "coachUserIds", List.of(admin.id)));
+        error(outsider.post(source + "/rollover", request), 403, "FORBIDDEN");
+        error(admin.post(source + "/rollover", request), 400, "VALIDATION_ERROR");
+        request.put("playerIds", List.of(player, player));
+        error(admin.post(source + "/rollover", request), 400, "VALIDATION_ERROR");
+        request.put("playerIds", List.of(player));
+
+        jdbc.execute("""
+                ALTER TABLE audit_log ADD CONSTRAINT test_reject_rollover_coach
+                CHECK (action <> 'COACH_MEMBERSHIP_CREATED') NOT VALID
+                """);
+        try {
+            error(admin.post(source + "/rollover", request), 409, "CONFLICT");
+            assertThat(json(admin.get("/team-seasons?seasonId=" + target)).path("totalElements").asText())
+                    .isEqualTo("0");
+        } finally {
+            jdbc.execute("ALTER TABLE audit_log DROP CONSTRAINT test_reject_rollover_coach");
+        }
+        var result = admin.post(source + "/rollover", request);
+        ok(result, 201);
+        var copied = json(result);
+        assertThat(copied.path("teamId").asText()).isEqualTo(f.teamA());
+        String created = "/team-seasons/" + copied.path("id").asText();
+        var playerMembership = json(admin.get(created + "/player-memberships")).path("items");
+        assertThat(playerMembership.size()).isEqualTo(1);
+        assertThat(playerMembership.get(0).path("playerId").asText()).isEqualTo(player);
+        assertThat(playerMembership.get(0).path("validFrom").asText()).isEqualTo("2027-07-01");
+        assertThat(playerMembership.get(0).path("validTo").isNull()).isTrue();
+        var coachMembership = json(admin.get(created + "/coach-memberships")).path("items");
+        assertThat(coachMembership.size()).isEqualTo(1);
+        assertThat(coachMembership.get(0).path("coachUserId").asText()).isEqualTo(admin.id);
+        assertThat(json(admin.get(source + "/player-memberships")).path("totalElements").asText()).isEqualTo("2");
+        error(admin.post(source + "/rollover", request), 409, "DUPLICATE_RESOURCE");
+    }
+
     private Fixture fixture() throws Exception {
         var a = account();
         ok(a.post("/club/setup", Map.of("token", "p2-test-setup-only")), 200);

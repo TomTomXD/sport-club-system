@@ -41,6 +41,12 @@ export const getTeamSeasons = (page = 0, size = 20, filters?: { seasonId?: strin
 export const getTeamSeason = (id: string) => get<TeamSeasonResponse>(`/team-seasons/${pathId(id)}`);
 export const createTeamSeason = (body: TeamSeasonRequest) => mutateWithCsrf<TeamSeasonResponse, TeamSeasonRequest>("POST", "/team-seasons", body);
 export const renameTeamSeason = (id: string, displayName: string) => mutateWithCsrf<TeamSeasonResponse, { displayName: string }>("PATCH", `/team-seasons/${pathId(id)}`, { displayName });
+export interface RolloverOptions { sourceOn: string; players: RosterRow[]; coaches: CoachMembership[] }
+export interface RolloverRequest { seasonId: string; sourceOn: string; displayName: string; playerIds: string[]; coachUserIds: string[] }
+export const getRolloverOptions = (id: string, on?: string) =>
+  get<RolloverOptions>(`/team-seasons/${pathId(id)}/rollover-options`, { on });
+export const rolloverTeam = (id: string, body: RolloverRequest) =>
+  mutateWithCsrf<TeamSeasonResponse, RolloverRequest>("POST", `/team-seasons/${pathId(id)}/rollover`, body);
 export const getRoster = (id: string, page = 0, size = 20, on?: string) => get<PageResponse<RosterRow>>(`/team-seasons/${pathId(id)}/players`, { page, size, on });
 export const getPersons = (page = 0, size = 20) => get<PageResponse<PersonResponse>>("/persons", { page, size });
 export const getPerson = (id: string) => get<PersonResponse>(`/persons/${pathId(id)}`);

@@ -1,5 +1,7 @@
 "use client";
 
+import { TeamRollover } from "./TeamRollover";
+
 import Link from "next/link";
 import { useCallback, useState, type FormEvent } from "react";
 import { addCoachMembership, addPlayerMembership, allPages, getCoachCandidates, getCoachMemberships, getPlayerMemberships, getPlayers, getTeamSeason, updateCoachMembership, updatePlayerMembership, type CoachCandidate, type CoachMembership, type IntervalRequest, type PlayerMembership, type PlayerResponse, type TeamSeasonResponse } from "@/api/teams";
@@ -114,6 +116,7 @@ function MembershipContent({ id, playerId, saved, onSaved }: { id: string; playe
       <AdminPageHeader title={team.displayName} actions={team.isClubTeam && !team.archived ? [{ id: "pridat-hrace", label: "Přidat hráče" }, { id: "pridat-trenera", label: "Přidat trenéra" }] : undefined} />
       <p>{team.sportName} · {team.seasonName}</p>
       <Link className="text-button" href={`/teams/${team.id}`}>Zobrazit soupisku</Link>
+      {team.isClubTeam && <TeamRollover key={team.id} team={team} />}
       {team.isClubTeam ? <MembershipLists team={team} playerId={saved ? undefined : playerId} onSaved={onSaved} /> : <EmptyState>Externí soupeř nemá interní hráčská ani trenérská členství.</EmptyState>}
     </>}</ResourceView>
   </section>;

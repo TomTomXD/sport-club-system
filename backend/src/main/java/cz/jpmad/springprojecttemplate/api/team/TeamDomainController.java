@@ -6,6 +6,7 @@ import cz.jpmad.springprojecttemplate.api.team.dto.TeamDtos.*;
 import cz.jpmad.springprojecttemplate.model.user.User;
 import cz.jpmad.springprojecttemplate.service.team.TeamDomainService;
 import cz.jpmad.springprojecttemplate.service.team.TeamMembershipService;
+import cz.jpmad.springprojecttemplate.service.team.TeamRolloverService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,23 @@ import java.util.UUID;
 public class TeamDomainController {
     private final TeamDomainService service;
     private final TeamMembershipService memberships;
+
+    private final TeamRolloverService rollover;
+
+    @GetMapping("/team-seasons/{id}/rollover-options")
+    @PreAuthorize("hasRole('ADMIN')")
+    public RolloverOptions rolloverOptions(@AuthenticationPrincipal User user, @PathVariable UUID id,
+            @RequestParam(required = false) LocalDate on) {
+        return rollover.options(user.getId(), id, on);
+    }
+
+    @PostMapping("/team-seasons/{id}/rollover")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
+    public TeamSeasonResponse rollover(@AuthenticationPrincipal User user, @PathVariable UUID id,
+            @Valid @RequestBody RolloverRequest request) {
+        return rollover.create(user.getId(), id, request);
+    }
 
     @GetMapping("/seasons")
     @PreAuthorize("hasRole('ADMIN')")

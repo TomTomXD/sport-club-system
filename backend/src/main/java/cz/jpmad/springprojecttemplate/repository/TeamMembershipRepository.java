@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Repository
@@ -81,6 +82,21 @@ public class TeamMembershipRepository {
                         .addValue("from", from)
                         .addValue("to", to)
                         .addValue("now", now));
+    }
+
+    private static final String ACTIVE_ON =
+            " WHERE m.team_season_id=:ts AND m.valid_from<=:day AND (m.valid_to IS NULL OR :day<m.valid_to)";
+    private static final String PERSON_ORDER = " ORDER BY p.last_name,p.first_name,m.id";
+
+    public List<PlayerMembershipResponse> playersOn(UUID team, LocalDate day) {
+        return jdbc.query(PM + ACTIVE_ON + PERSON_ORDER,
+                new MapSqlParameterSource().addValue("ts", team).addValue("day", day), PM_ROW);
+    }
+
+    public List<CoachMembershipResponse> eligibleCoachesOn(UUID team, LocalDate day) {
+        return jdbc.query(CM + ACTIVE_ON + " AND u.id IN (SELECT id FROM (" + CANDIDATES + ") eligible)"
+                        + PERSON_ORDER,
+                new MapSqlParameterSource().addValue("ts", team).addValue("day", day), CM_ROW);
     }
 
     public Page<PlayerMembershipResponse> playerMemberships(UUID ts, int page, int size) {
