@@ -83,7 +83,7 @@ Pro zopakování browserového testu použijte čistou izolovanou PostgreSQL, od
 ## 12. 12. 2026 — Tabulkový zápis statistik hráčů
 
 - Prošly `npm run lint`, `npm run typecheck`, všech 115 testů Vitest a `npm run build`. Komponentový scénář přes REST klienta rozlišuje přesné celé číslo, nulu a vymazanou buňku a ověřuje zachování hodnot skrytého sloupce.
-- Browserový scénář zápisu a opravy výsledku používá nové tabulkové pole. V tomto běhu nebyl spuštěn.
+- Playwright `match-results.spec.ts` prošel na desktopu proti Spring API, produkčnímu Next.js a čerstvé izolované PostgreSQL 16. Ověřil zápis tabulkové hodnoty, potvrzení a opravu výsledku i výsledný statistický souhrn.
 
 ## 29. 11. 2026 — P6 individuální a týmové statistiky
 
