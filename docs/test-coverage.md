@@ -44,7 +44,7 @@ Backend unit testy nepoužívají DB jako náhradu validace. HTTP/PostgreSQL tes
 ## Meze kontroly a zbývající akceptace
 
 - Testy existují pro každý výše uvedený implementovaný funkční celek. Tato mapa není tvrzením o dokončení všech R01–R16 nebo A01–A27 v jejich finálním rozsahu.
-- Úplná browserová akceptace soutěžního pořadí, restartu H2H a statistických scénářů obou sportů patří do společné akceptace E3.
+- [Dvousportovní soutěžní průchod](../frontend/e2e/two-sport-competition-flow.spec.ts) ověřuje jeden klub se dvěma sporty, rozdílnými formáty a bodováním, trenérem a hráčem, nominací, docházkou, potvrzením a opravou výsledků, statistikami a archivem. Příprava a mutace používají skutečné REST API, prohlížeč ověřuje zobrazení tabulek a statistik v archivu. Restart minitabulky H2H má samostatné backendové testy.
 - [CI](../.github/workflows/ci.yml) spouští Maven verify, FE lint/typecheck/test/build a kontrolu obsahu/Compose. Playwright není v tomto workflow automatizovaný; browserová akceptace zůstává samostatným izolovaným během.
 - Produkční HTTPS, skutečná obnova zálohy, úplná přístupnost a finální akceptace E1/E3/E6 nejsou touto mapou uzavřené. Dřívější výsledky se nepřenášejí na nový commit jako nový test.
 

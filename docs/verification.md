@@ -257,6 +257,12 @@ Historické ověření E0 z 5. 10. 2026 nad novým samostatným `sport-club-syst
 
 Testcontainers na macOS použil Docker socket `unix://$HOME/.docker/run/docker.sock`; Docker 28.5.1, Compose 2.40.2. Node 24.14.0 je shodný lokálně, v CI i Dockerfile. Není použit žádný produkční default účet.
 
+## 12. 12. 2026 — Soutěžní průchod fotbalu a basketbalu
+
+- Playwright `two-sport-competition-flow.spec.ts` prošel na desktopu i v mobilním rozměru. Každý běh použil vlastní novou PostgreSQL 16, skutečné Spring API a produkční Next.js. Prošly také lint a typecheck.
+- Jeden klub v každém běhu nastavil dva sporty s odlišnými formáty, bodováním a statistikami. Trenér zveřejnil soutěžní zápasy a nominaci, hráč zapsal dostupnost a trenér zapsal nastoupení, potvrdil a opravil výsledek. REST kontroly ověřily přepočet tabulek a hráčských i týmových statistik. Browser zobrazil obě tabulky a hráčské statistiky po archivaci.
+- Reprodukce z `frontend/`: připravte novou izolovanou DB, nastavte `E2E_BASE_URL`, `E2E_API_URL` a shodný soukromý instalační token v backendu a `E2E_SETUP_TOKEN`. Pro desktop spusťte `npm run test:e2e -- two-sport-competition-flow.spec.ts --project=desktop --workers=1`. Pro mobil použijte další čistou DB a nastavte `E2E_SETUP_PROJECT=mobile` i `--project=mobile`.
+
 ## Browserové testy zopakovat
 
 Po `docker compose up --build -d --wait` z kořene:
