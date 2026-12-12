@@ -1,10 +1,5 @@
 # Ověření projektu
 
-## 12. 12. 2026 — Převod klubového týmu do nové sezóny
-
-- Cílené Maven `verify` s `TeamsAndMembershipsTests` na Java 21 a izolovaném PostgreSQL 16 prošlo s 11 testy. Nový průchod ověřuje archivovaný zdroj, filtr intervalů, rozsah ADMIN, odmítnutí duplicit, rollback zápisu členství i opakování.
-- Prošly lint, typecheck a 116 testů Vitest. Komponentový test ověřuje odeslání jen vybraných hráčů a trenérů a odkaz na novou soupisku.
-
 ## 12. 12. 2026 — Integrace týmových změn #58–#69
 
 - Izolované Maven `verify` na Java 17 a PostgreSQL 16 prošlo se **203 testy** a sestavením JAR. Čisté databáze použily migrace až do V17. Současně prošel cílený upgrade pravidel z V14 na V15.
@@ -335,6 +330,11 @@ Pro jiné porty přidejte `E2E_BASE_URL` a `E2E_API_URL`. Token nikdy nepatří 
 
 **Neprovedeno pro P1:** nové sestavení celých Docker images, nové HTTPS/ACME ověření, veřejné nasazení, provozní restore, nový audit závislostí a GitHub CI této lokální větve. Produkční runtime byl ověřen jako sestavený JAR + Next standalone, Compose jako konfigurace. Staré HTTPS ověření E0 zůstává historickým výsledkem. Žádný plánovaný týmový, finanční nebo sportovní výsledkový scénář se tímto neoznačuje za hotový.
 
+
+## 12. 12. 2026 — Převod klubového týmu do nové sezóny
+
+- Cílené Maven `verify` s `TeamsAndMembershipsTests` na Java 21 a izolovaném PostgreSQL 16 prošlo s 11 testy. Nový průchod ověřuje archivovaný zdroj, filtr intervalů, rozsah ADMIN, odmítnutí duplicit, rollback zápisu členství i opakování.
+- Prošly lint, typecheck a 116 testů Vitest. Komponentový test ověřuje odeslání jen vybraných hráčů a trenérů a odkaz na novou soupisku.
 
 ## Publikace P1 a ověření P2 — 27. 10. 2026
 
