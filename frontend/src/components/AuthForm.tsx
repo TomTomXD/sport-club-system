@@ -41,8 +41,14 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       setFieldErrors({ passwordConfirmation: "Hesla se neshodují." });
       return;
     }
+    if (isRegister && Array.from(password).length < 6) {
+      const message = "Heslo musí mít alespoň 6 znaků.";
+      setError(message);
+      setFieldErrors({ password: message });
+      return;
+    }
     if (new TextEncoder().encode(password).length > 72) {
-      const message = "Heslo může mít nejvýše 72 bajtů. Zkraťte jej, zejména pokud obsahuje diakritiku.";
+      const message = "Heslo je příliš dlouhé. Zkraťte ho.";
       setError(message);
       setFieldErrors({ password: message });
       return;
@@ -76,9 +82,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   const fields = [
     { name: "username", label: "Uživatelské jméno", type: "text", autocomplete: "username", min: 3, max: 50, hint: isRegister ? "3–50 znaků" : "" },
-    { name: "password", label: "Heslo", type: "password", autocomplete: isRegister ? "new-password" : "current-password", min: 6, max: 72, hint: isRegister ? "Alespoň 6 znaků, nejvýše 72 bajtů" : "" },
+    { name: "password", label: "Heslo", type: "password", autocomplete: isRegister ? "new-password" : "current-password", min: 6, hint: isRegister ? "Alespoň 6 znaků" : "" },
   ];
-  if (isRegister) fields.push({ name: "passwordConfirmation", label: "Heslo znovu", type: "password", autocomplete: "new-password", min: 6, max: 72, hint: "" });
+  if (isRegister) fields.push({ name: "passwordConfirmation", label: "Heslo znovu", type: "password", autocomplete: "new-password", min: 6, hint: "" });
 
   return (
     <section className="auth-card">

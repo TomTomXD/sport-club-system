@@ -29,13 +29,14 @@ function NewAccount({ persons, saved }: { persons: PersonResponse[]; saved: () =
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const form = event.currentTarget; const data = new FormData(form); const password = String(data.get("password") ?? "");
     const passwordInput = form.elements.namedItem("password"); if (passwordInput instanceof HTMLInputElement) passwordInput.value = "";
-    if (new TextEncoder().encode(password).length > 72) { setErrors({ password: "Heslo může mít nejvýše 72 bajtů." }); return; }
+    if (Array.from(password).length < 6) { setErrors({ password: "Heslo musí mít alespoň 6 znaků." }); return; }
+    if (new TextEncoder().encode(password).length > 72) { setErrors({ password: "Heslo je příliš dlouhé. Zkraťte ho." }); return; }
     setPending(true); setError(null); setErrors({});
     try { await createAccount({ personId: String(data.get("personId") ?? ""), username: String(data.get("username") ?? "").trim(), password, accountType: String(data.get("accountType")) as AccountType }); form.reset(); saved(); }
     catch (caught) { setError(caught); setErrors(mapFieldErrors(caught, ["personId", "username", "password", "accountType"])); }
     finally { const input = form.elements.namedItem("password"); if (input instanceof HTMLInputElement) input.value = ""; setPending(false); }
   };
-  return <form className="detail-card club-form" aria-label="Nový přístupový účet" onSubmit={submit} aria-busy={pending}><h2>Nový přístupový účet</h2><SelectField name="personId" label="Ověřená osoba" defaultValue="" required disabled={pending}><option value="">Vyberte osobu bez účtu</option>{persons.map(person => <option key={person.id} value={person.id}>{person.firstName} {person.lastName}{person.birthDate ? ` · ${person.birthDate}` : ""}</option>)}</SelectField><FormField name="username" label="Uživatelské jméno" autoComplete="off" minLength={3} maxLength={50} required disabled={pending} error={errors.username} /><FormField name="password" label="První heslo" type="password" autoComplete="new-password" minLength={6} maxLength={72} required disabled={pending} error={errors.password} hint="Předejte soukromě oprávněné osobě; u dětského účtu ověřenému rodiči. Heslo se po odeslání vymaže z formuláře." /><SelectField name="accountType" label="Typ nového účtu" defaultValue="STANDARD" disabled={pending}><option value="STANDARD">Běžný účet</option><option value="CHILD">Dětský účet</option></SelectField><p className="field-hint">Nový účet má roli USER. Dětský účet vzniká zakázaný. Aktivujte jej samostatně po přiřazení hráčského profilu a schválení aktivního rodiče.</p><FormError error={error} fieldErrors={errors} /><button className="button" disabled={pending}>{pending ? "Ukládám…" : "Vytvořit přístupový účet"}</button></form>;
+  return <form className="detail-card club-form" aria-label="Nový přístupový účet" onSubmit={submit} aria-busy={pending}><h2>Nový přístupový účet</h2><SelectField name="personId" label="Ověřená osoba" defaultValue="" required disabled={pending}><option value="">Vyberte osobu bez účtu</option>{persons.map(person => <option key={person.id} value={person.id}>{person.firstName} {person.lastName}{person.birthDate ? ` · ${person.birthDate}` : ""}</option>)}</SelectField><FormField name="username" label="Uživatelské jméno" autoComplete="off" minLength={3} maxLength={50} required disabled={pending} error={errors.username} /><FormField name="password" label="První heslo" type="password" autoComplete="new-password" minLength={6} required disabled={pending} error={errors.password} hint="Předejte soukromě oprávněné osobě; u dětského účtu ověřenému rodiči. Heslo se po odeslání vymaže z formuláře." /><SelectField name="accountType" label="Typ nového účtu" defaultValue="STANDARD" disabled={pending}><option value="STANDARD">Běžný účet</option><option value="CHILD">Dětský účet</option></SelectField><p className="field-hint">Nový účet má roli USER. Dětský účet vzniká zakázaný. Aktivujte jej samostatně po přiřazení hráčského profilu a schválení aktivního rodiče.</p><FormError error={error} fieldErrors={errors} /><button className="button" disabled={pending}>{pending ? "Ukládám…" : "Vytvořit přístupový účet"}</button></form>;
 }
 
 function AccountCard({ account, persons, saved }: { account: AdminAccount; persons: PersonResponse[]; saved: () => void }) {
@@ -62,8 +63,8 @@ function AccountCard({ account, persons, saved }: { account: AdminAccount; perso
     if (input instanceof HTMLInputElement) input.value = "";
     setPasswordError("");
     setError(null);
-    if (!password.trim() || new TextEncoder().encode(password).length > 72) {
-      setPasswordError("Zadejte neprázdné heslo o délce nejvýše 72 bajtů.");
+    if (!password.trim() || Array.from(password).length < 6 || new TextEncoder().encode(password).length > 72) {
+      setPasswordError("Zadejte alespoň 6 znaků. Příliš dlouhé heslo zkraťte.");
       return;
     }
     void run(() => resetAccountPassword(account.id, password, String(values.get("reason") ?? "").trim()));
@@ -95,7 +96,7 @@ function AccountCard({ account, persons, saved }: { account: AdminAccount; perso
       <summary>Obnovit heslo</summary>
       <form className="club-form" aria-label={`Obnova hesla pro ${account.username}`} onSubmit={resetPassword}>
         <p className="field-hint">Ověřte identitu člena a nové heslo předejte soukromě. Tato změna ukončí jeho dosavadní přihlášení.</p>
-        <FormField name="newPassword" label="Nové heslo" type="password" autoComplete="new-password" minLength={6} maxLength={72} required disabled={pending} error={passwordError} />
+        <FormField name="newPassword" label="Nové heslo" type="password" autoComplete="new-password" minLength={6} required disabled={pending} error={passwordError} />
         <ReasonField label="Odůvodnění obnovy hesla" disabled={pending} />
         <button className="button button-secondary button-small" disabled={pending}>Nastavit nové heslo</button>
       </form>

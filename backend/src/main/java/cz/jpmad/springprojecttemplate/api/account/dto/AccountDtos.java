@@ -1,11 +1,10 @@
 package cz.jpmad.springprojecttemplate.api.account.dto;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import cz.jpmad.springprojecttemplate.api.auth.dto.NewPassword;
 import cz.jpmad.springprojecttemplate.model.user.enums.AccountType;
 import cz.jpmad.springprojecttemplate.model.user.enums.Role;
 import jakarta.validation.constraints.*;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -28,14 +27,8 @@ public final class AccountDtos {
     public record CreateAccountRequest(
             @NotNull UUID personId,
             @NotBlank @Size(min = 3, max = 50) String username,
-            @NotBlank @Size(min = 6, max = 72) String password,
-            @NotNull AccountType accountType) {
-        @JsonIgnore
-        @AssertTrue
-        public boolean isPasswordWithinBcryptLimit() {
-            return password == null || password.getBytes(StandardCharsets.UTF_8).length <= 72;
-        }
-    }
+            @NotBlank @NewPassword String password,
+            @NotNull AccountType accountType) {}
 
     public record PersonLinkRequest(
             @NotNull UUID personId, @NotBlank @Size(max = 500) String reason) {}
@@ -51,13 +44,8 @@ public final class AccountDtos {
     public record ReasonRequest(@NotBlank @Size(max = 500) String reason) {}
 
     public record ResetPasswordRequest(
-            @NotBlank @Size(min = 6, max = 72) String newPassword,
+            @NotBlank @NewPassword String newPassword,
             @NotBlank @Size(max = 500) String reason) {
-        @JsonIgnore
-        @AssertTrue
-        public boolean isPasswordWithinBcryptLimit() {
-            return newPassword == null || newPassword.getBytes(StandardCharsets.UTF_8).length <= 72;
-        }
 
         @Override
         public String toString() {

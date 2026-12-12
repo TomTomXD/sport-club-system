@@ -17,7 +17,7 @@ Všechny cesty jsou relativní k `/api`: `/auth/me` znamená `/api/auth/me`. Bro
 | `GET /info/release-notes`, `/info/terms-of-service`, `/info/privacy-policy` | 200 `{content}` |
 | `GET /actuator/health` | Minimální veřejný health |
 
-Username má 3–50 znaků, heslo 6–72 znaků a současně nejvýše 72 UTF-8 bajtů. Request neuděluje role, typ účtu ani person ID. P1 UserResponse obsahuje explicitně nullable personId a nikdy hash, legacy_role nebo setup token:
+Username má 3–50 znaků, nové heslo alespoň 6 Unicode znaků a nejvýše 72 UTF-8 bajtů. Přihlášení přijímá i dříve uložená hesla, která splňovala původní minimum počítané v UTF-16. Request neuděluje role, typ účtu ani person ID. P1 UserResponse obsahuje explicitně nullable personId a nikdy hash, legacy_role nebo setup token:
 
 ```json
 {"id":"00000000-0000-0000-0000-000000000001","username":"clen","role":"USER","accountType":"STANDARD","personId":null,"profileState":"PENDING","createdAt":"2026-10-27T10:00:00Z"}
@@ -153,7 +153,7 @@ Všechny cesty v této tabulce kromě GET `/me/children` a GET `/me/children/{pl
 | Metoda/cesta | Payload, výsledek a podmínky |
 | --- | --- |
 | GET `/admin/users`, GET `/admin/users/{id}` | Page AccountResponse nebo detail; žádná hesla ani libovolné přepínání cílové osoby |
-| POST `/admin/users` | `{personId,username,password,accountType}` → 201 AccountResponse. Existující ověřená osoba bez účtu, username 3–50, heslo 6–72 znaků a nejvýše 72 UTF-8 bajtů. Vždy USER; STANDARD enabled=true, CHILD enabled=false s vlastním hráčským profilem. |
+| POST `/admin/users` | `{personId,username,password,accountType}` → 201 AccountResponse. Existující ověřená osoba bez účtu, username 3–50, nové heslo alespoň 6 Unicode znaků a nejvýše 72 UTF-8 bajtů. Vždy USER; STANDARD enabled=true, CHILD enabled=false s vlastním hráčským profilem. |
 | POST `/admin/users/{id}/person-link` | `{personId,reason}` → 200 AccountResponse. Jen dosud personId=null a osoba bez jiného účtu; zachová UUID, hash a createdAt. Žádné automatické matching jmen nebo přepojení existující identity. |
 | POST `/admin/users/{id}/person-link-request/decline` | `{reason}` → 200 AccountResponse. Zamítne otevřenou žádost. Pole `personLinkRequestState` ve správním výpisu a detailu má `REQUESTED`, `DECLINED` nebo `null`. |
 | PATCH `/admin/users/{id}/role` | `{role,reason}` → 200; ADMIN jen STANDARD, jeho správní činnosti vyžadují dokončenou osobu; CHILD vždy USER |

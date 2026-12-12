@@ -102,6 +102,43 @@ class GuardiansAndChildAccountsTests {
     }
 
     @Test
+    void accountCreationAndResetReportTheActualPasswordFieldAndShareTheUnicodePolicy() throws Exception {
+        var admin = admin();
+        String person = create(admin, "/persons", Map.of("firstName", "Offline", "lastName", "Member"));
+        String username = "unicode-member";
+        String tooLong = "ř".repeat(37);
+        String exactBoundary = "ř".repeat(36);
+        var invalid = admin.post("/admin/users", Map.of("personId", person, "username", username,
+                "accountType", "STANDARD", "password", tooLong));
+        assertPasswordError(invalid, "password", tooLong);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE username=?", Long.class, username))
+                .isZero();
+
+        var created = admin.post("/admin/users", Map.of("personId", person, "username", username,
+                "accountType", "STANDARD", "password", exactBoundary));
+        ok(created, 201);
+        String path = "/admin/users/" + json(created).path("id").asText() + "/password-reset";
+        var member = new Browser(username);
+        ok(member.post("/auth/login", Map.of("username", username, "password", exactBoundary)), 200);
+
+        String tooShort = "🔒".repeat(5);
+        var reset = admin.post(path, Map.of("newPassword", tooShort, "reason", "Ověřeno správcem"));
+        assertPasswordError(reset, "newPassword", tooShort);
+        ok(member.get("/auth/me"), 200);
+
+        String newPassword = "🔒".repeat(6);
+        ok(admin.post(path, Map.of("newPassword", newPassword, "reason", "Ověřeno správcem")), 204);
+        error(member.get("/auth/me"), 401, "UNAUTHORIZED");
+        ok(member.post("/auth/login", Map.of("username", username, "password", newPassword)), 200);
+    }
+
+    private void assertPasswordError(HttpResponse<String> response, String field, String secret) throws Exception {
+        error(response, 400, "VALIDATION_ERROR");
+        assertThat(json(response).path("fieldErrors").get(0).path("field").asText()).isEqualTo(field);
+        assertThat(response.body()).doesNotContain(secret, "bajt");
+    }
+
+    @Test
     void authorizedPasswordResetRevokesLiveSessionAndLeavesIdentityAndChildRulesIntact() throws Exception {
         var a = admin();
         var member = account(true);
@@ -143,7 +180,14 @@ class GuardiansAndChildAccountsTests {
         var member = account(true);
         String person = a.person();
         var clock = java.time.Clock.systemUTC();
-        char[] replacement = "maintenance-replacement".toCharArray();
+        for (String invalid : List.of("🔒".repeat(5), "ř".repeat(37))) {
+            assertThatThrownBy(() -> AdminPasswordRecovery.recover(
+                    jdbc.getDataSource(), a.username, invalid.toCharArray(), clock))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        ok(a.get("/auth/me"), 200);
+        String boundaryPassword = "🔒".repeat(18);
+        char[] replacement = boundaryPassword.toCharArray();
         assertThat(AdminPasswordRecovery.recover(jdbc.getDataSource(), member.username, replacement, clock)).isFalse();
         ok(a.patch("/admin/users/" + member.id + "/role", with("role", "ADMIN")), 200);
         assertThat(AdminPasswordRecovery.recover(jdbc.getDataSource(), a.username, replacement, clock)).isFalse();
@@ -152,7 +196,7 @@ class GuardiansAndChildAccountsTests {
 
         error(a.get("/auth/me"), 401, "UNAUTHORIZED");
         var renewed = new Browser(a.username);
-        ok(renewed.post("/auth/login", Map.of("username", a.username, "password", "maintenance-replacement")), 200);
+        ok(renewed.post("/auth/login", Map.of("username", a.username, "password", boundaryPassword)), 200);
         assertThat(renewed.person()).isEqualTo(person);
         assertThat(json(renewed.get("/auth/me")).path("role").asText()).isEqualTo("ADMIN");
         assertThat(jdbc.queryForObject("""

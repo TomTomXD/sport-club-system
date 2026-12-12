@@ -70,6 +70,36 @@ class SpringProjectTemplateApplicationTests {
     }
 
     @Test
+    void unicodePasswordRegistrationUsesCodePointsAndKeepsExistingLoginsWorking() throws Exception {
+        var browser = new Browser();
+        String username = "unicode-" + UUID.randomUUID();
+        String tooShort = "🔒".repeat(5);
+        var rejected = browser.post("/auth/register", Map.of("username", username, "password", tooShort),
+                browser.csrf());
+        assertError(rejected, 400, "VALIDATION_ERROR");
+        assertThat(mapper.readTree(rejected.body()).path("fieldErrors").get(0).path("field").asText())
+                .isEqualTo("password");
+        assertThat(rejected.body()).contains("alespoň 6 znaků").doesNotContain(tooShort, "bajt");
+        assertThat(users.findByUsername(username)).isEmpty();
+
+        String exactBoundary = "🔒".repeat(18);
+        var accepted = Map.of("username", username, "password", exactBoundary);
+        assertThat(browser.post("/auth/register", accepted, browser.csrf()).statusCode()).isEqualTo(201);
+        var stored = users.findByUsername(username).orElseThrow();
+        assertThat(encoder.matches(exactBoundary, stored.getPasswordHash())).isTrue();
+        assertThat(browser.post("/auth/login", accepted, browser.csrf()).statusCode()).isEqualTo(200);
+
+        String legacy = "legacy-" + UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO users(id,username,password_hash,role,created_at,updated_at)
+                VALUES (?,?,?,'USER',now(),now())
+                """, UUID.randomUUID(), legacy, encoder.encode(tooShort));
+        var legacyBrowser = new Browser();
+        assertThat(legacyBrowser.post("/auth/login", Map.of("username", legacy, "password", tooShort),
+                legacyBrowser.csrf()).statusCode()).isEqualTo(200);
+    }
+
+    @Test
     void registrationLoginRefreshSessionFixationAndLogout() throws Exception {
         var browser = new Browser();
         String username = "player-" + UUID.randomUUID();

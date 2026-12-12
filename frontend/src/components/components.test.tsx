@@ -51,7 +51,7 @@ describe("Czech UI integration", () => {
     fireEvent.change(screen.getByLabelText("Heslo", { exact: true }), { target: { value: "ě".repeat(40) } });
     fireEvent.change(screen.getByLabelText("Heslo znovu"), { target: { value: "ě".repeat(40) } });
     await actor.click(screen.getByRole("button", { name: /Vytvořit účet/ }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("nejvýše 72 bajtů");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Heslo je příliš dlouhé");
     expect(mock.history.post).toHaveLength(0);
   });
 

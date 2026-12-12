@@ -38,7 +38,7 @@ Pravidla i přihlášky sdílejí verzi ročníku. Při souběhu se rozepsané h
 
 Po spuštění podle [README](../README.md) otevřete `http://localhost:3000`. Veřejnou HTTPS adresu poskytne provozovatel až po skutečném nasazení.
 
-1. Na `/register` vyplňte **Uživatelské jméno** (3–50 znaků), **Heslo** a **Heslo znovu**. Heslo má 6–72 znaků a nejvýše 72 UTF-8 bajtů; diakritika může spotřebovat více bajtů. Registrace vytvoří USER/STANDARD/PENDING, sama nepřihlašuje a nepřiděluje správu klubu.
+1. Na `/register` vyplňte **Uživatelské jméno** (3–50 znaků), **Heslo** a **Heslo znovu**. Zadejte alespoň 6 znaků. Pokud formulář hlásí příliš dlouhé heslo, zkraťte ho. Registrace vytvoří USER/STANDARD/PENDING, sama nepřihlašuje a nepřiděluje správu klubu.
 2. Přihlaste se na `/login`. **Můj účet** zobrazuje skutečně ověřený účet. Neúplný účet nabídne **Doplnit osobní údaje**.
 3. Pokud vás klub již eviduje, před vytvořením další osoby požádejte ADMIN o ověřené propojení účtu. Shodné jméno nebo e-mail osoby automaticky nespojí. Pokud záznam nemáte, na `/profile` vyplňte **Jméno**, **Příjmení**, případně datum narození, e-mail a telefon; potvrďte **Uložit osobní údaje**. Jméno i příjmení mají nejvýše 100 znaků, datum nesmí být v budoucnosti.
 4. Po potvrzení **Váš profil je dokončený.** se zobrazí vlastní údaje ke čtení. Jejich opravu provádí ADMIN po ověření. Dokončení osoby samo nevytváří hráčský profil, týmové členství ani rodičovskou vazbu.

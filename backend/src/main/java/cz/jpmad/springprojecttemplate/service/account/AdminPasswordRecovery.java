@@ -2,6 +2,7 @@ package cz.jpmad.springprojecttemplate.service.account;
 
 import cz.jpmad.springprojecttemplate.repository.AccountDomainRepository;
 import cz.jpmad.springprojecttemplate.repository.AuditRepository;
+import cz.jpmad.springprojecttemplate.service.user.PasswordPolicy;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -13,7 +14,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import javax.sql.DataSource;
 import java.io.Console;
 import java.nio.CharBuffer;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.Arrays;
 import java.util.Map;
@@ -77,17 +77,7 @@ public final class AdminPasswordRecovery {
     }
 
     private static boolean validPassword(char[] password) {
-        if (password == null || password.length < 6 || password.length > 72) return false;
-        boolean blank = true;
-        for (char character : password) {
-            if (!Character.isWhitespace(character)) blank = false;
-        }
-        var bytes = StandardCharsets.UTF_8.encode(CharBuffer.wrap(password));
-        try {
-            return !blank && bytes.remaining() <= 72;
-        } finally {
-            Arrays.fill(bytes.array(), (byte) 0);
-        }
+        return password != null && PasswordPolicy.validNewPassword(CharBuffer.wrap(password));
     }
 
     private static DataSource dataSource(Map<String, String> environment) {

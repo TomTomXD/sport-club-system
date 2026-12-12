@@ -62,6 +62,10 @@ public class GlobalExceptionHandler {
                     case "Size" -> "Length is outside the allowed range";
                     case "Email" -> "Invalid email address";
                     case "Pattern" -> "Invalid format";
+                    case "NewPassword" -> field.getDefaultMessage();
+                    case "AssertTrue" -> field.getField().equals("passwordWithinBcryptLimit")
+                            ? "Heslo je příliš dlouhé nebo obsahuje neplatný znak. Zkraťte ho nebo upravte."
+                            : "Invalid value";
                     default -> "Invalid value";
                 };
         return new FieldErrorResponse(name, code, message);

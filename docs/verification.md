@@ -290,6 +290,11 @@ Nad výchozím `main` `c0b52d6` byl doplněn [pracovní plán](implementation-pl
 - **Ověřeno prostředí:** dostupná Java 17.0.15 a Maven Wrapper 3.9.12; výchozí shell má Java 25.0.2, proto je nutná volba JDK 17 pro projekt. Node 24.14.0, npm 11.15.0, Python 3.12.5, běžící Docker daemon 28.5.1. PostgreSQL image nebyla v lokální cache; stav běžící aplikace ani vývojové DB tato kontrola nepotvrzuje.
 - **Neprovedeno v této změně:** nové backend/frontend testy, browserové průchody, audit závislostí, produkční nasazení a restore. Změněna je pouze dokumentace; před prvním implementačním balíčkem se obnoví technický baseline podle pracovního plánu.
 
+## 12. 12. 2026 — Jednotná validace nových hesel (#39)
+
+- Cílené unit a HTTP testy ověřily minimum v Unicode znacích, hranici BCrypt, registraci, založení účtu, reset a lokální obnovu správce. Zahrnují pole chyb, zachování aktivní relace po odmítnutí resetu, zneplatnění po úspěšném resetu a přihlášení s historicky platným heslem. HTTP běželo na Java 17 a izolovaném PostgreSQL 16.
+- Prošly cílené testy obou dotčených formulářů ve Vitest na Node 24.11.0. Předepsaný Node 24.14.0 používá GitHub CI.
+
 ## 10. 12. 2026 — Obnova hesla člena a jediného správce
 
 - `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 189 testů bez chyb. HTTP testy ověřily roli správce, CSRF, limity hesla, odvolání relace a zachování pravidel CHILD. Provozní obnova byla testována nad stejnou izolovanou databází. Spuštění zabaleného příkazu bez terminálu a s nadbytečným argumentem skončilo kódem 1 před startem aplikace.
