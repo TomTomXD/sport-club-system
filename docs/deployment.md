@@ -31,6 +31,10 @@ Override zabuduje `https://PUBLIC_HOST/api` do frontendu, nastaví přesný CORS
 
 Samotná registrace poskytuje USER/STANDARD/PENDING. P1–P3 mají setup, sporty, sezóny, týmy, hráče/členství a ověřené účty/role/rodiče s omezeným CHILD loginem. První heslo ADMIN předává soukromě oprávněné osobě, u dítěte ověřenému rodiči; obnovu hesla po ověření poskytuje správce v přístupových účtech. Odůvodnění security změn neobsahují hesla nebo osobní údaje. Předběžný CHILD zákaz finančních a notifikačních cest není funkční finanční agenda; události, výsledky/statistiky, příspěvky, schránka a komunikace ještě implementované nejsou. Tento rozsah není dokončený klubový provoz. Dev ani produkce nemá účet s výchozím heslem. Dokumenty podmínek a soukromí v informačním API jsou pracovní texty skeletonu, před ostrým provozem je doplní provozovatel.
 
+Přihlašovací API počítá požadavky s platným CSRF a vstupem v minutovém okně. Jedna zdrojová adresa má 8 pokusů pro stejný účet a 120 celkem. Po vyčerpání API vrací `429 LOGIN_RATE_LIMITED` s `Retry-After`. Limity platí v paměti jedné instance a resetují se po restartu. Pro více replik nebo omezení pokusů rozdělených mezi zdrojové adresy je potřeba společná ochrana na vstupu.
+
+Backend musí být pro externí klienty dostupný pouze přes důvěryhodnou proxy. Dodaný Caddy odstraňuje klientskou hlavičku `Forwarded` a předává vlastní `X-Forwarded-For`. Při jiné proxy zachovejte stejné hranice důvěry nebo použijte omezení pokusů na proxy.
+
 ## Obnova přístupu jediného správce
 
 Po ověření identity správce spustí provozovatel s přístupem k nasazení interaktivní příkaz nad databází správné instance. U běžící sestavy Compose použije backendový kontejner s aktualizovaným JAR a nastavenými databázovými proměnnými.

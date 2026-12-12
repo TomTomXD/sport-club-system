@@ -328,6 +328,36 @@ class SpringProjectTemplateApplicationTests {
         return URI.create("http://localhost:" + port + "/api" + path);
     }
 
+    @Test
+    void loginLimitSurvivesFreshSessionsAndLeavesOtherAccountsUsable() throws Exception {
+        var setup = new Browser();
+        String username = "limited-" + UUID.randomUUID();
+        String password = "rate-limit-test-password";
+        Map<String, String> credentials = Map.of("username", username, "password", password);
+        assertThat(setup.post("/auth/register", credentials, setup.csrf()).statusCode()).isEqualTo(201);
+
+        var badCredentials = Map.of("username", username, "password", "incorrect-password");
+        assertError(setup.post("/auth/login", badCredentials, null), 403, "FORBIDDEN");
+        for (int attempt = 0; attempt < 8; attempt++) {
+            var anonymous = new Browser();
+            assertError(anonymous.post("/auth/login", badCredentials, anonymous.csrf()), 401, "UNAUTHORIZED");
+        }
+
+        var blockedBrowser = new Browser();
+        var blocked = blockedBrowser.post("/auth/login", credentials, blockedBrowser.csrf());
+        assertError(blocked, 429, "LOGIN_RATE_LIMITED");
+        assertThat(Integer.parseInt(blocked.headers().firstValue("Retry-After").orElseThrow()))
+                .isBetween(1, 60);
+        assertThat(blocked.body()).doesNotContain(username, password, "incorrect-password");
+        assertError(blockedBrowser.get("/auth/me"), 401, "UNAUTHORIZED");
+
+        var independent = Map.of("username", "other-" + UUID.randomUUID(), "password", password);
+        assertThat(setup.post("/auth/register", independent, setup.csrf()).statusCode()).isEqualTo(201);
+        assertThat(setup.post("/auth/login", independent, setup.csrf()).statusCode()).isEqualTo(200);
+        assertThat(mapper.readTree(setup.get("/auth/me").body()).path("username").asText())
+                .isEqualTo(independent.get("username"));
+    }
+
     private HttpResponse<String> withCookie(String path, String id) throws Exception {
         return HttpClient.newHttpClient()
                 .send(

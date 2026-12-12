@@ -1,10 +1,12 @@
 package cz.jpmad.springprojecttemplate.api.auth;
 
+import cz.jpmad.springprojecttemplate.api.ApiException;
 import cz.jpmad.springprojecttemplate.api.auth.dto.CsrfResponse;
 import cz.jpmad.springprojecttemplate.api.auth.dto.LoginRequest;
 import cz.jpmad.springprojecttemplate.api.auth.dto.RegisterRequest;
 import cz.jpmad.springprojecttemplate.api.auth.dto.UserResponse;
 import cz.jpmad.springprojecttemplate.model.user.User;
+import cz.jpmad.springprojecttemplate.service.user.LoginAttemptLimiter;
 import cz.jpmad.springprojecttemplate.service.user.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -15,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -38,6 +41,7 @@ public class AuthController {
 
     private final AuthenticationManager authenticationManager;
     private final UserService userService;
+    private final LoginAttemptLimiter loginAttempts;
     private final SessionAuthenticationStrategy sessionAuthenticationStrategy;
     private final SecurityContextRepository securityContextRepository;
 
@@ -56,8 +60,15 @@ public class AuthController {
             content = @Content(schema = @Schema(implementation = UserResponse.class)))
     @ApiResponse(responseCode = "400", description = "Nevalidní vstup")
     @ApiResponse(responseCode = "401", description = "Neplatné přihlašovací údaje")
+    @ApiResponse(responseCode = "429", description = "Překročen limit pokusů o přihlášení")
     public ResponseEntity<UserResponse> login(@Valid @RequestBody final LoginRequest request,
                                               HttpServletRequest httpReq, HttpServletResponse httpRes) {
+        long retryAfter = loginAttempts.reserve(httpReq.getRemoteAddr(), request.username());
+        if (retryAfter > 0) {
+            httpRes.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(retryAfter));
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "LOGIN_RATE_LIMITED",
+                    "Příliš mnoho pokusů o přihlášení. Zkuste to za chvíli.");
+        }
         var authToken = new UsernamePasswordAuthenticationToken(request.username(), request.password());
         var authentication = authenticationManager.authenticate(authToken); // vyhodí BadCredentials při chybě
 

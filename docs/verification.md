@@ -12,6 +12,11 @@
 - Po sjednocení validace prošlo `mvnw.cmd -o -B -ntp clean verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers. Všech **188 testů** prošlo bez chyb a přeskočení a sestavil se JAR. HTTP testy ověřily označení parametrů `page` a `size`, odmítnutí nečíselné velikosti a platné mezní velikosti 1 a 100.
 
 
+## 12. 12. 2026 — Omezení přihlášení (#41)
+
+- Cílené unit a HTTP testy ověřily časové okno, souběh, vyčerpání kapacity, nový pokus z další session, odpověď 429 s `Retry-After` a funkční přihlášení jiného účtu na stejné adrese. HTTP běželo na Java 17 a izolovaném PostgreSQL 16.
+- Produkční konfigurace prošla validací Compose a Caddy. Oddělený test proxy ověřil odstranění klientského `Forwarded` a nahrazení klientského `X-Forwarded-For` skutečnou zdrojovou adresou. Veřejné nasazení nebylo v tomto testu použito.
+
 ## 10. 12. 2026 — Pořadí týmových konverzací
 
 - Nový HTTP regresní test na původním řazení selhal, protože zpráva neposunula starší vlákno na první stránku. Po opravě prošlo `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s izolovaným PostgreSQL 16 přes Testcontainers. Prošlo všech 189 testů a sestavení JAR. Dva nové případy ověřují omezení viditelnosti podle času připojení a stabilní pořadí při shodě času.

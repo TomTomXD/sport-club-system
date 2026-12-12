@@ -1,6 +1,7 @@
 import { ApiError } from "./api";
 
 const ERROR_MESSAGES: Record<string, string> = {
+  LOGIN_RATE_LIMITED: "Příliš mnoho pokusů o přihlášení. Zkuste to za chvíli.",
   UNAUTHORIZED: "Přihlášení se nezdařilo. Zkontrolujte jméno a heslo.",
   FORBIDDEN: "K této akci nemáte oprávnění nebo nebyl přijat bezpečnostní token. Obnovte ověření přístupu.",
   NOT_FOUND: "Požadovaný záznam nebyl nalezen.",
