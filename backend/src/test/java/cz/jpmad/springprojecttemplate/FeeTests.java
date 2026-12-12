@@ -1,8 +1,12 @@
 package cz.jpmad.springprojecttemplate;
 
+import cz.jpmad.springprojecttemplate.api.fee.FeeDtos.PaymentRequest;
 import cz.jpmad.springprojecttemplate.service.fee.FeeReminderService;
+import cz.jpmad.springprojecttemplate.service.fee.FeeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -14,6 +18,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -82,6 +87,8 @@ class FeeTests {
     @Autowired PasswordEncoder encoder;
     @Autowired FeeClock clock;
     @Autowired FeeReminderService reminders;
+    @Autowired FeeService fees;
+    @Autowired PlatformTransactionManager transactions;
     private Browser admin;
     private UUID season;
     private static final String PASSWORD = "fee-test-password";
@@ -552,6 +559,44 @@ class FeeTests {
                                 .map(row -> row.path("type").asText())
                                 .toList())
                 .containsExactly("FEE_OVERDUE");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void fullPaymentAndReminderUseTheBalanceAtTheirCommitOrder(boolean paymentFirst) throws Exception {
+        Browser member = account(person("Člen"), "USER", "STANDARD");
+        String path = create(member.person, "100", "CZK", "2026-12-01");
+        UUID fee = UUID.fromString(path.substring("/fees/".length()));
+        UUID payment = UUID.randomUUID();
+
+        if (paymentFirst) {
+            DatabaseRace.commitFirst(jdbc, transactions, () -> fees.record(admin.id, fee,
+                    new PaymentRequest(payment, "100", LocalDate.parse("2026-11-29"), "Doklad", "0")),
+                    () -> {
+                        reminders.deliver();
+                        return null;
+                    });
+        } else {
+            DatabaseRace.commitFirst(jdbc, transactions, reminders::deliver,
+                    () -> admin.post(path + "/payments", payment(payment, "100", "0"), 201));
+        }
+
+        clock.at("2026-12-03T08:00:00Z");
+        reminders.deliver();
+        reminders.deliver();
+        var detail = admin.get(path, 200);
+        assertThat(detail.path("assessment").path("status").asText()).isEqualTo("PAID");
+        assertThat(detail.path("assessment").path("balance").asText()).isEqualTo("0.00");
+        assertThat(detail.path("payments").valueStream().map(row -> row.path("id").asText()))
+                .containsExactly(payment.toString());
+
+        var notices = member.get("/notifications", 200).path("items").valueStream().toList();
+        assertThat(notices).hasSize(paymentFirst ? 0 : 1);
+        assertThat(notices).allSatisfy(notice -> {
+            assertThat(notice.path("type").asText()).isEqualTo("FEE_DUE_SOON");
+            assertThat(notice.path("feeAssessmentId").asText()).isEqualTo(fee.toString());
+        });
+        assertThat(unread(member)).isEqualTo(notices.size());
     }
 
     private long unread(Browser browser) throws Exception {

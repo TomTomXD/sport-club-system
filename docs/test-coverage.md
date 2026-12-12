@@ -12,9 +12,13 @@ Výsledky P6 pokrývají [jednotkové testy výpočtu skóre](../backend/src/tes
 
 Pořadí P6 ověřují [jednotkové testy pořadí a minitabulek](../backend/src/test/java/cz/jpmad/springprojecttemplate/service/competition/StandingCalculatorTests.java) a stejné HTTP a migrační testy nad V10. Statistiky přidávají upgrade V10 → V11 a HTTP testy sportu, typů, nastoupení, historie a přístupu k individuálním i týmovým souhrnům. Testy ověřují také stránkování verzí definice a zachování původní hodnoty deaktivované statistiky při opravě výsledku. Komponentový test ověřuje přesný přenos hodnot mimo rozsah bezpečných celých čísel JavaScriptu. Playwright přidává správu definice, zápis hodnoty s výsledkem a zobrazení souhrnů.
 
+[Integrační testy událostí](../backend/src/test/java/cz/jpmad/springprojecttemplate/EventsTests.java) ověřují i souběh založení akce s archivací v obou pořadích. Při vynuceném selhání zápisu doručení nebo auditu kontrolují rollback publikace akce a potvrzení výsledku i následný úspěšný pokus. Vícezápasový scénář porovnává hráčské a týmové agregace AVG, MIN, MAX a COUNT před opravou a po ní, včetně skutečné nuly a chybějící hodnoty.
+
 Jednotkové testy ověřují [přesnost a význam hodnot statistik](../backend/src/test/java/cz/jpmad/springprojecttemplate/service/statistic/StatisticValuesTests.java) a [výběr pravidel bodování pro obě strany](../backend/src/test/java/cz/jpmad/springprojecttemplate/service/competition/CompetitionScoringTests.java), včetně nájezdů se shodným finálním skóre.
 
 P7 přidává [HTTP testy plateb, souběhu, oprávnění a výzev](../backend/src/test/java/cz/jpmad/springprojecttemplate/FeeTests.java), [upgrade V11 → V12][competition-migration], [test ověření zápisu po výpadku](../frontend/src/components/fees/PaymentForms.test.tsx) a [Playwright průchod správce, rodiče a CHILD](../frontend/e2e/fees.spec.ts). Test administrátorského přehledu ověřuje, že zrušené předpisy zůstávají ve stránkovaném přehledu a vynechávají se ze součtů podle měn.
+
+Finanční integrační testy kontrolují i obě pořadí doplacení příspěvku a běhu upomínek. [Testy obnovy hesla správce][p3-http] pokrývají spuštění příkazu bez terminálu, oba způsoby konfigurace připojení k PostgreSQL, neshodu zadaných hesel a odvolání relace po úspěšné obnově. Interaktivní vstupy v testech poskytuje náhrada konzole.
 
 P8 přidává [HTTP testy konverzací, souběhu, stránkování a ztráty oprávnění](../backend/src/test/java/cz/jpmad/springprojecttemplate/ConversationTests.java), [upgrade V13 → V14][competition-migration] a [Playwright průchod trenéra, CHILD a rodiče](../frontend/e2e/conversations.spec.ts).
 

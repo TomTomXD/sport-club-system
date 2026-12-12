@@ -1,5 +1,10 @@
 # Ověření projektu
 
+## 12. 12. 2026 — Agregace, rollback, souběh a lokální obnova hesla
+
+- Offline Maven `verify` nad pracovním stromem z `bc52332` na Java 21 (cílový bytecode Java 17) a izolovaných kontejnerech PostgreSQL 16 prošlo s **214 testy**, bez chyb a přeskočených případů. Prošlo i sestavení JAR.
+- Přibylo 11 případů pro agregace z více zápasů a následnou opravu, rollback publikace akce a potvrzení výsledku, obě pořadí vytvoření akce a archivace i doplacení a upomínky, oba způsoby konfigurace obnovy hesla, neshodu hesel a spuštění příkazu bez terminálu. Testy úspěšné obnovy používají náhradu konzole se skutečnou databází.
+
 ## 12. 12. 2026 — Integrace týmových změn #58–#69
 
 - Izolované Maven `verify` na Java 17 a PostgreSQL 16 prošlo se **203 testy** a sestavením JAR. Čisté databáze použily migrace až do V17. Současně prošel cílený upgrade pravidel z V14 na V15.
