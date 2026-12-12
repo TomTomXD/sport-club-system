@@ -164,7 +164,7 @@ V **Kritériích pořadí** najdete postup řazení a případné přeskočení 
 ## Sportovní statistiky
 
 1. Jako správce otevřete **Administrace → Definice statistik**. Založte definici pro vybraný sport a nastavte typ hodnoty, způsob souhrnu a případně meze a jednotku. Pro góly můžete použít celé číslo se součtem a dolní mezí 0.
-2. Jako správce zápasu vyplňte docházku a skutečné nastoupení. Ve formuláři běžného výsledku v části **Statistiky hráčů** vyberte hráče a definici. Hodnoty uložte s výsledkem a následně potvrďte. Pokud se mezitím změní evidence nastoupení, upravte návrh a zkuste potvrzení znovu.
+2. Jako správce zápasu vyplňte docházku a skutečné nastoupení. Ve formuláři běžného výsledku v části **Statistiky hráčů** vyberte sloupce a vyplňte hodnoty do řádků hráčů. Prázdná buňka znamená chybějící hodnotu, zadaná nula se uloží. Skrytí sloupce hodnoty zachová. Uložte návrh a výsledek potvrďte. Pokud se mezitím změní evidence nastoupení, upravte návrh a zkuste potvrzení znovu.
 3. Po dokončení zápasu otevřete dostupný profil hráče nebo soupisku týmu. Profil umožňuje zvolit sezónu. Tým zobrazuje výsledkové součty a hodnoty agregované za hráče daného sezónního týmu.
 
 Použitou definici lze přejmenovat nebo vypnout pro nové zápisy. Změna typu, mezí, jednotky nebo souhrnu vyžaduje novou definici. Historie výsledku správci dál ukazuje dříve použité názvy a hodnoty. Oprava či anulování se promítne do souhrnů při dalším načtení.

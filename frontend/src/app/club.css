@@ -333,6 +333,9 @@
   }
 }
 .standings-scroll { max-width: 100%; overflow-x: auto; }
+.match-statistics-grid { border-collapse: collapse; width: 100%; }
+.match-statistics-grid th, .match-statistics-grid td { padding: .35rem; text-align: left; }
+.match-statistics-grid input, .match-statistics-grid select { min-width: 8rem; width: 100%; }
 .standings-table { width: 100%; border-collapse: collapse; }
 .standings-table th, .standings-table td { padding: .55rem .75rem; border-bottom: 1px solid var(--line); text-align: left; }
 .standings-table td { white-space: nowrap; }

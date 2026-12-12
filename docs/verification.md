@@ -1,5 +1,10 @@
 # Ověření projektu
 
+## 12. 12. 2026 — Tabulkový zápis statistik hráčů
+
+- Prošly `npm run lint`, `npm run typecheck`, všech 115 testů Vitest a `npm run build`. Komponentový scénář přes REST klienta rozlišuje přesné celé číslo, nulu a vymazanou buňku a ověřuje zachování hodnot skrytého sloupce.
+- Browserový scénář zápisu a opravy výsledku používá nové tabulkové pole. V tomto běhu nebyl spuštěn.
+
 ## 12. 12. 2026 — Integrace týmových změn #58–#69
 
 - Izolované Maven `verify` na Java 17 a PostgreSQL 16 prošlo se **203 testy** a sestavením JAR. Čisté databáze použily migrace až do V17. Současně prošel cílený upgrade pravidel z V14 na V15.
