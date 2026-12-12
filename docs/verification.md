@@ -131,6 +131,11 @@ Pro browserovou reprodukci použijte čistou izolovanou PostgreSQL, privátní b
 - V běžící lokální ukázce prošlo přihlášení a načtení přehledu, kalendáře a administrace při 1280 a 320 px. Kalendář a administrace se na obou šířkách vešly bez vodorovného přetečení.
 - Prošla kontrola veřejného obsahu a `git diff --check`.
 
+## 12. 12. 2026 — Integrita týmů zápasu (V18)
+
+- Na Java 17 a izolovaném PostgreSQL 16 prošlo 23 testů tříd `MatchEventTeamsMigrationTests` a `EventsTests`. Upgrade z V17 odmítl již nekonzistentní data a po jejich srovnání zachoval stávající zápas. Přímé SQL testy ověřily odmítnutí přidání, smazání i přesunu klubové vazby, běžné změny tréninku a zahození konceptu.
+- Dvě transakce pořídily strany zápasu a třetí klubovou vazbu nad stejnou akcí. V obou pořadích commitu databáze odmítla druhý, nekonzistentní zápis.
+
 ## 10. 12. 2026 — Uzavření neodehraných akcí a archivace sezóny
 
 - `mvnw.cmd -o -B -ntp verify` na Temurin 17.0.21 s PostgreSQL 16 přes Testcontainers sestavilo JAR a spustilo všech 188 testů bez chyb. Nový HTTP scénář ověřil seznam blokujících akcí, zamítnutí předčasné archivace, důvod a oznámení při pozdním zrušení, ochranu evidované účasti a výsledku i archivaci po uzavření akcí.
