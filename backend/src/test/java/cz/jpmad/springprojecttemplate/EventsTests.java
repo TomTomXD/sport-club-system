@@ -474,6 +474,8 @@ class EventsTests {
         String event = create(coach, "MATCH", List.of(home), match(round, format, home, away));
         String pendingEvent = create(coach, "MATCH", List.of(home), match(round, format, home, away));
         String table = "/competition-seasons/" + round + "/standings";
+        String playerStats = "/players/" + player + "/statistics";
+        String teamStats = "/team-seasons/" + home + "/statistics";
         String decisions = table + "/tie-decisions";
         String roundMatches = "/competition-seasons/" + round + "/matches";
         child.get("/competition-seasons/" + round, 403);
@@ -511,6 +513,7 @@ class EventsTests {
         assertThat(coach.get(event, 200).path("event").path("status").asText()).isEqualTo("PUBLISHED");
         assertThat(child.get(result, 200).path("active").isNull()).isTrue();
         assertThat(child.get(table, 200).path("resultsRevision").asText()).isEqualTo("0");
+        assertOfficialNumbers(child, table, teamStats, playerStats, home, 0, "0");
         assertThat(
                         jdbc.queryForObject(
                                 "SELECT locked_at IS NOT NULL FROM match_formats WHERE id=?",
@@ -560,6 +563,7 @@ class EventsTests {
         var rows = standings.path("rows");
         assertThat(rows.get(0).path("teamSeasonId").asText()).isEqualTo(home.toString());
         assertThat(rows.get(0).path("points").asText()).isEqualTo("3");
+        assertOfficialNumbers(child, table, teamStats, playerStats, home, 1, "2");
         assertThat(rows.get(1).path("rank").asInt()).isEqualTo(2);
         assertThat(rows.get(2).path("rank").asInt()).isEqualTo(2);
         child.post(event + "/complete", version("1"), 403);
@@ -646,10 +650,12 @@ class EventsTests {
                         .path("draft")
                         .path("id")
                         .asText();
+        assertOfficialNumbers(child, table, teamStats, playerStats, home, 1, "2");
         coach.send("DELETE", pendingEvent, version("0"), 204);
         admin.post("/seasons/" + season + "/archive", Map.of(), 200);
         coach.post(result + "/" + correction + "/confirm", matchVersion("3"), 403);
         admin.post(result + "/" + correction + "/confirm", matchVersion("3"), 200);
+        assertOfficialNumbers(child, table, teamStats, playerStats, home, 1, "3");
         assertThat(child.get(result, 200).path("active").path("correctionReason").isNull())
                 .isTrue();
         assertThat(
@@ -684,6 +690,7 @@ class EventsTests {
                                 REASON),
                         200);
         assertThat(annulled.path("active").isNull()).isTrue();
+        assertOfficialNumbers(child, table, teamStats, playerStats, home, 0, "0");
         assertThat(annulled.path("history").path("items").get(0).path("status").asText())
                 .isEqualTo("ANNULLED");
         assertThat(
@@ -705,6 +712,19 @@ class EventsTests {
                 .isEqualTo("OPTIMISTIC_LOCK_CONFLICT");
         assertThat(admin.get(event, 200).path("event").path("status").asText())
                 .isEqualTo("COMPLETED");
+    }
+
+    private void assertOfficialNumbers(Browser viewer, String standings, String teamStats, String playerStats,
+            UUID team, int played, String scoreFor) throws Exception {
+        var row = viewer.get(standings, 200).path("rows").valueStream()
+                .filter(item -> item.path("teamSeasonId").asText().equals(team.toString()))
+                .findFirst().orElseThrow();
+        assertThat(row.path("played").asInt()).isEqualTo(played);
+        assertThat(row.path("scoreFor").asText()).isEqualTo(scoreFor);
+        var teamTotals = viewer.get(teamStats, 200);
+        assertThat(teamTotals.path("played").asInt()).isEqualTo(played);
+        assertThat(teamTotals.path("teamTotals").path("scoreFor").asText()).isEqualTo(scoreFor);
+        assertThat(viewer.get(playerStats, 200).path("played").asInt()).isEqualTo(played);
     }
 
     @Test
@@ -732,11 +752,17 @@ class EventsTests {
                 .isEqualTo("RESULT_ATTENDANCE_CHANGED");
         assertThat(coach.get(event, 200).path("event").path("status").asText()).isEqualTo("PUBLISHED");
         assertThat(coach.get(result, 200).path("active").path("id").asText()).isEqualTo(revision);
+        String teamStats = "/team-seasons/" + home + "/statistics";
+        String playerStats = "/players/" + player + "/statistics";
+        assertThat(coach.get(teamStats, 200).path("played").asText()).isEqualTo("0");
+        assertThat(coach.get(playerStats, 200).path("played").asText()).isEqualTo("0");
 
         coach.put(attendance, Map.of("version", "2", "attendance", "PRESENT", "played", true), 200);
         assertThat(coach.post(event + "/complete", version("1"), 200)
                         .path("event").path("status").asText())
                 .isEqualTo("COMPLETED");
+        assertThat(coach.get(teamStats, 200).path("played").asText()).isEqualTo("1");
+        assertThat(coach.get(playerStats, 200).path("played").asText()).isEqualTo("1");
     }
 
     @Test

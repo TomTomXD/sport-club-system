@@ -46,13 +46,12 @@ public class StatisticRepository {
     private static final String APPEARANCES =
             """
             SELECT p.result_revision_id,p.player_id
-            FROM match_result_players p JOIN matches m ON m.active_result_revision_id=p.result_revision_id AND m.event_id=p.event_id
-            JOIN match_result_revisions r ON r.id=p.result_revision_id AND r.status='CONFIRMED'
-            JOIN events e ON e.id=m.event_id
-            WHERE p.played AND e.status='COMPLETED'
+            FROM match_result_players p
+            JOIN official_match_results r ON r.result_revision_id=p.result_revision_id AND r.event_id=p.event_id
+            WHERE p.played
                 AND (CAST(:player AS uuid) IS NULL OR p.player_id=:player)
                 AND (CAST(:team AS uuid) IS NULL OR p.team_season_id=:team)
-                AND (CAST(:season AS uuid) IS NULL OR e.season_id=:season)
+                AND (CAST(:season AS uuid) IS NULL OR r.season_id=:season)
             """;
     private static final String TEAM_FILTER = " AND p.team_season_id IN (:allowed)";
 
@@ -356,15 +355,14 @@ public class StatisticRepository {
                     count(*) FILTER (WHERE own_win IS NULL)::text AS draws,count(*) FILTER (WHERE NOT own_win)::text AS losses,
                     COALESCE(sum(scored),0)::text AS scored,COALESCE(sum(conceded),0)::text AS conceded
                 FROM (
-                    SELECT CASE WHEN m.home_team_season_id=:id THEN r.home_score ELSE r.away_score END AS scored,
-                           CASE WHEN m.home_team_season_id=:id THEN r.away_score ELSE r.home_score END AS conceded,
+                    SELECT CASE WHEN r.home_team_season_id=:id THEN r.home_score ELSE r.away_score END AS scored,
+                           CASE WHEN r.home_team_season_id=:id THEN r.away_score ELSE r.home_score END AS conceded,
                            CASE
-                             WHEN r.shootout_winner_home IS NOT NULL THEN (m.home_team_season_id=:id)=r.shootout_winner_home
-                             WHEN r.home_score<>r.away_score THEN (m.home_team_season_id=:id)=(r.home_score>r.away_score)
+                             WHEN r.shootout_winner_home IS NOT NULL THEN (r.home_team_season_id=:id)=r.shootout_winner_home
+                             WHEN r.home_score<>r.away_score THEN (r.home_team_season_id=:id)=(r.home_score>r.away_score)
                            END AS own_win
-                    FROM matches m JOIN events e ON e.id=m.event_id
-                    JOIN match_result_revisions r ON r.id=m.active_result_revision_id AND r.status='CONFIRMED'
-                    WHERE e.status='COMPLETED' AND (m.home_team_season_id=:id OR m.away_team_season_id=:id)
+                    FROM official_match_results r
+                    WHERE r.home_team_season_id=:id OR r.away_team_season_id=:id
                 ) official
                 """,
                 params(team),

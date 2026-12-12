@@ -42,15 +42,14 @@ public class StandingRepository {
     public List<OfficialMatch> officialMatches(UUID id) {
         return jdbc.query(
                 """
-                SELECT m.home_team_season_id,m.away_team_season_id,r.decision,r.ending,r.home_score,r.away_score,
+                SELECT r.home_team_season_id,r.away_team_season_id,r.decision,r.ending,r.home_score,r.away_score,
                        r.shootout_winner_home,p.part_home,p.part_away
-                FROM matches m JOIN events e ON e.id=m.event_id
-                JOIN match_result_revisions r ON r.id=m.active_result_revision_id AND r.status='CONFIRMED'
+                FROM official_match_results r
                 LEFT JOIN LATERAL (
                     SELECT COALESCE(sum(home_score),0) AS part_home,COALESCE(sum(away_score),0) AS part_away
-                    FROM match_periods WHERE result_revision_id=r.id AND phase<>'SHOOTOUT'
+                    FROM match_periods WHERE result_revision_id=r.result_revision_id AND phase<>'SHOOTOUT'
                 ) p ON TRUE
-                WHERE m.competition_season_id=:season AND e.status='COMPLETED'
+                WHERE r.competition_season_id=:season
                 """,
                 season(id),
                 (r, n) ->

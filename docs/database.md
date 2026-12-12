@@ -20,6 +20,8 @@ V11 přidává `statistic_definitions`, `statistic_definition_versions` a `playe
 
 V10 přidává neměnná `competition_tie_decisions` a `competition_tie_decision_entries`. Upgrade přidá dvě prázdné tabulky a triggery jejich historie. Nová aplikace počítá tabulku při čtení z aktivních potvrzených výsledků v dokončených zápasech. Všechny vstupy čte ve stejné transakci pod sdíleným zámkem klubu. Rozhodnutí shody odkazuje na přihlášky a na případného předchůdce ve stejné výsledkové revizi. Pro rozhodnutí musí být v ročníku už první oficiální výsledek, který uzamkl přihlášky.
 
+V19 zavádí databázový pohled `official_match_results`. Pořadí i hráčské a týmové statistiky z něj čtou aktivní potvrzenou revizi dokončeného zápasu. Pohled počítá z aktuálního stavu tabulek, takže potvrzení opravy a anulování se projeví v každém z těchto přehledů po commitu.
+
 ## P6 — výsledkové revize (V9)
 
 V9 přidává `match_result_revisions`, `match_periods`, `match_result_players` a nullable aktivní odkaz v existujících zápasech. Zachovává všechna data V8 a nevytváří skóre starších dokončených zápasů. Před případným návratem aplikace na starší verzi je potřeba počítat s tím, že její databázová konfigurace nezná aplikovanou V9. Před nasazením se pořizuje záloha, obnovu je třeba ověřit na oddělené databázi podle [nasazení](deployment.md).
