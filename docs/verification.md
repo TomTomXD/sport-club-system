@@ -6,6 +6,10 @@
 - Na Node 24.14.0 prošly lint, TypeScript, **115 testů Vitest** a produkční Next.js build. Prošly kontrola veřejného obsahu, validace vývojové, hlavní i produkční konfigurace Compose a kontrola Git diffu.
 - Playwright `integrated-workflows.spec.ts` prošel v Chrome na desktopu i v mobilním rozměru nad Spring API a produkčním Next.js. Každý průchod použil vlastní čistou databázi. Ověřil žádost o propojení, stažení a zamítnutí, zachování osoby a účtu při propojení, obnovu hesla a zneplatnění relace, pozdní přidání hráče a archivaci po zrušení neodehraného zápasu.
 
+## 12. 12. 2026 — Upgrade konverzací z V14 na V17
+
+- Cílený Maven test `ConversationUpgradeTests` na Java 17 a izolovaném PostgreSQL 16 prošel. Spring automaticky aplikoval V15–V17 na databázi V14 s existujícími účty, uzavřenou účastí a zprávami. HTTP ověřilo přihlášení původními hesly, autorství zpráv, nepřístupnost konverzace během odchodu a novou viditelnost po opětovném připojení. SQL ověřilo původní časy uzavřeného období.
+
 ## 11. 12. 2026 — Validace stránkování
 
 - Dva cílené HTTP scénáře nad původní implementací potvrdily, že příspěvky a konverzace při neplatné stránce neposílaly název pole v `fieldErrors`.
